@@ -4,7 +4,7 @@
  * /D、/G、/C、/V、/VP 的输入识别与动作都在 Client 侧完成。Host 声明可选配置，
  * 把清洗后的规范文档路径与提示词附加要求文件路径注入浏览器全局；
  * 同时向模型注入 TODO 用户动作标记约束，监听 session/event
- * 在命中标记时给会话标题加 TODO 前缀（/ok 在 Client 侧清除），
+ * 按回复内容自动维护会话标题的 TODO 前缀（命中标记/小节时加上，普通回复自动清除），
  * 并向 skills 服务注册随包携带的 change-verify / plan-verify。
  */
 
@@ -14,6 +14,7 @@ import {
   hasUserActionMarker,
   hasUserActionSection,
   isSubagentMeta,
+  stripTodoPrefix,
   USER_ACTION_MARKER,
   withTodoPrefix,
 } from './lib/todo.js'
@@ -91,30 +92,35 @@ function titleOf(snapshot) {
   return String(snapshot && snapshot.title || '')
 }
 
-/** 处理 assistant/message：命中末尾标记时把当前会话标题改为 TODO 前缀。 */
+/**
+ * 处理 assistant/message：按回复内容自动维护会话标题的 TODO 前缀。
+ *
+ * 命中末尾标记或「需要你执行」小节时加 TODO 前缀；否则视为用户已正常回复，
+ * 去掉标题上已有的 TODO 前缀。两者都只在标题实际变化时才 rename。
+ */
 export async function onAssistantMessage(ctx, config, session, event) {
   const sessionId = String((session && session.id) || '')
   try {
     if (!event || event.type !== 'assistant/message' || isSubagentMeta((session && (session.header || session.meta)) || {})) return false
     // 主路径是末尾不可见标记；模型漏输出时，用收尾强制的「需要你执行」小节兜底。
     const text = assistantText(event.data && event.data.message)
-    if (!hasUserActionMarker(text) && !hasUserActionSection(text)) return false
+    const wantsTodo = hasUserActionMarker(text) || hasUserActionSection(text)
     const sessionTitle = ctx.get('sessionTitle')
     if (!sessionTitle || typeof sessionTitle.get !== 'function' || typeof sessionTitle.rename !== 'function') {
-      warnOnce(ctx, 'sessionTitle-unavailable', sessionId, 'dsh-workflow-shortcuts: 命中 TODO 标记但 sessionTitle 不可用，未改名 session=%s')
+      warnOnce(ctx, 'sessionTitle-unavailable', sessionId, 'dsh-workflow-shortcuts: sessionTitle 不可用，未更新会话标题 session=%s')
       return false
     }
     const current = titleOf(sessionTitle.get(session))
     if (!current) {
-      warnOnce(ctx, 'title-empty', sessionId, 'dsh-workflow-shortcuts: 命中 TODO 标记但当前标题为空，未改名 session=%s')
+      warnOnce(ctx, 'title-empty', sessionId, 'dsh-workflow-shortcuts: 当前标题为空，未更新会话标题 session=%s')
       return false
     }
-    const next = withTodoPrefix(current)
+    const next = wantsTodo ? withTodoPrefix(current) : stripTodoPrefix(current)
     if (next === current) return false
     await sessionTitle.rename(session, next)
     return true
   } catch (error) {
-    ctx.logger.warn('dsh-workflow-shortcuts: 更新 TODO 标题失败 session=%s %s', sessionId, error)
+    ctx.logger.warn('dsh-workflow-shortcuts: 更新会话标题失败 session=%s %s', sessionId, error)
     return false
   }
 }

@@ -1,25 +1,28 @@
 # STATUS — dsh-workflow-shortcuts
 
-- 更新时间：2026-11-23
+- 更新时间：2026-11-29
 - 版本：`0.5.0`（命令输入支持附件；`0.4.0` 与 `0.5.0` 均未发布，`npm publish` 需用户 2FA）
-- 一句话：DSH Web 工作流快捷命令 `/D` 讨论并落成计划文档，`/G` 按计划文档或输入文字新建会话处理，`/C` 在当前会话查问题并直接处理，`/V` 核验改动（空白会话就地只读核验，非空会话派子会话核验），`/VP` 审计划文档，`/ok` 清除会话标题的 TODO 标记。
+- 一句话：DSH Web 工作流快捷命令 `/D` 讨论并落成计划文档，`/G` 按计划文档或输入文字新建会话处理，`/C` 在当前会话查问题并直接处理，`/V` 核验改动（空白会话就地只读核验，非空会话派子会话核验），`/VP` 审计划文档，`/end` 归档当前会话。
 - 公开仓库：<https://github.com/person-clouds/dsh-workflow-shortcuts>
 - 发布入口：[PUBLISHING.md](PUBLISHING.md)、[market 条目](market/person-clouds__dsh-workflow-shortcuts.yml)
 
-## 待实施（2026-11-29，尚未开工）
+## 2026-11-29：第 2、3 条整改完成（TODO 自动清除、`/end` 归档、提示词瘦身）
 
-按 [`FIX-BACKLOG-dsh-plugins.md`](/home/zh/www/personalCloud/bugfix/FIX-BACKLOG-dsh-plugins.md) 第 2、3 条整改，本轮只完成定位与前置复核，**代码零改动**（工作区干净，`npm test` 基线 82/82 通过）。
+按 [`FIX-BACKLOG-dsh-plugins.md`](/home/zh/www/personalCloud/bugfix/FIX-BACKLOG-dsh-plugins.md) 第 2、3 条完成整改。
 
 第 2 条（TODO 语义 + `/ok`→`/end`）：
 
-- [ ] `index.js:101` 现为「只在命中隐藏标记或「需要你执行」小节时加 TODO 前缀」，缺「普通回复即清前缀」的反向分支：非需动作回复应 `stripTodoPrefix` 后 `rename`。
-- [ ] `/ok` 改名 `/end`，且语义由「清前缀」改为「归档当前会话」；客户端 `inject` 无 `workspaceRegistry`，归档能力须由 Host 侧 `index.js` 用 `ctx.workspaceRegistry.archiveSession(id, { stopActivity: true })` 暴露给客户端调用（参考 `dsh-superagent/src/app/sessions.ts:210-213`）。
-- [ ] 同步 `/ok` 全部落点：`client.js:1024` 命令表、`client.js:669` 的 `okClaim` name/token、`README.md`、`README.en.md`、`SPEC.md:68,80`、本文件 `:5,:27,:89-90`、`market/person-clouds__dsh-workflow-shortcuts.yml:5-6`、`tests/client.test.mjs:185-187,621,632,641`。
+- [x] `index.js` 的 `onAssistantMessage` 改为每条非子代理 `assistant/message` 都维护标题：命中隐藏标记或「需要你执行」小节时加 `TODO` 前缀，否则用 `stripTodoPrefix` 去掉前缀，仅标题实际变化时 `rename`；保留 sessionTitle 缺失、空标题、异常兜底与 `warnOnce`。
+- [x] `client.js` 的 `/ok` 改名 `/end`：候选名 `end`、token `/end `、输入源 `dsh-workflow-shortcuts-end`；归档前 best-effort 清 TODO 前缀（失败只 `console.warn`，不阻止归档），再调用 `workspaces.archiveSession(sessionId, { stopActivity: true })`；成功提示「已归档当前会话」，失败提示「归档失败：…」。
+- [x] 归档语义是工作区归档列表（可取消归档），不是结束/删除会话；描述与文档均按归档表述。
+- [x] 同步 `/ok` 落点：`client.js` 命令表、`README.md`、`README.en.md`、`SPEC.md`、`market/person-clouds__dsh-workflow-shortcuts.yml`、本文件；历史记录中的 `/ok` 保留为历史。
 
 第 3 条（提示词瘦身）：
 
-- [ ] `client.js:356-382` `verifyPrompt`、`:396-423` `planVerifyPrompt` 各压到 ≤8 行，只留「角色 + 只读红线 + 计划路径/快照 + 报告格式」；删技能步骤回顾与「默认 1 轮 / verify-again」说明。
-- [ ] `npm test` 保持全绿（含 `/V`、`/VP` 用例）。
+- [x] `verifyPrompt` 压到 ≤8 行：角色 + 只读红线 + 快照 + 核验范围 + 报告格式 + 附加要求；删技能步骤复述与「默认 1 轮 / verify-again」解释。
+- [x] `planVerifyPrompt` 压到 ≤8 行：角色 + 只读红线 + 计划路径 + 核验重点 + 报告格式 + 附加要求；保留 `withoutSnapshotText`。
+- [x] `subagentVerificationPrompt` 外层说明 ≤8 行：角色 + 派单方式 + 子会话只读 + 汇总后停止 + 无 `subagent` 工具兜底；内层提示词原样嵌入。
+- [x] `npm test` 84/84 通过（新增普通回复清 TODO、`/end` 归档含 `stopActivity`、三个提示词行数与内层逐字一致断言）。
 
 ## 2026-11-23 最新：/V、/VP 改为空白会话就地核验 + 非空会话子会话核验（0.5.0）
 
@@ -182,7 +185,7 @@
 
 | # | 事项 | 说明 |
 |---|---|---|
-| 1 | 宿主机安装验收 | 执行 `bash dsh-workflow-shortcuts/scripts/apply-profile.sh web`，浏览器验证 `/D`、`/G`、`/V`、`/VP` 与 `/ok` 的真实交互（`/V`、`/VP` 需与 `dsh-context-guard` ≥ `0.5.0` 核验态一起验证；改技能后需重启 `dsh web`） |
+| 1 | 宿主机安装验收 | 执行 `bash dsh-workflow-shortcuts/scripts/apply-profile.sh web`，浏览器验证 `/D`、`/G`、`/V`、`/VP` 与 `/end` 的真实交互（`/V`、`/VP` 需与 `dsh-context-guard` ≥ `0.5.0` 核验态一起验证；改技能后需重启 `dsh web`） |
 | 2 | ~~市场 PR 合并~~ | #15389 已合并；市场按 `releases/latest` 自动取到 `v0.2.0` |
 | 3 | ~~npm 发布 `0.2.0`~~ | 已发布，`latest` = `0.2.0`；`0.2.1` 被暂存未批准，已放弃 |
 | 4 | npm 占位版本清理 | `0.0.0-stage` 是 npm 首次发布时的临时占位，不影响 `latest`；后续按 npm 支持情况清理 |

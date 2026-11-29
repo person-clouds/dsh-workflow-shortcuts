@@ -83,7 +83,7 @@ const IMAGE = { type: 'image', mediaType: 'image/png', data: 'iVBORw0KGgo=', nam
 const FILE = { type: 'file', receiptId: 'receipt-1' }
 
 function createHarness(options = {}) {
-  const calls = { prompts: [], renames: [], creates: [], opened: [], reads: [], dialogs: [] }
+  const calls = { prompts: [], renames: [], creates: [], opened: [], reads: [], dialogs: [], archives: [] }
   const entries = options.entries ?? []
   const sessions = {
     subagentAddress: () => undefined,
@@ -121,6 +121,11 @@ function createHarness(options = {}) {
     list: { getSnapshot: () => ({ items: [{ workspaceId: 'w1', path: '/repo' }] }) },
     async create() {
       throw new Error('不应创建已存在的工作区')
+    },
+    async archiveSession(sessionId, archiveOptions) {
+      // 拷贝到测试 realm，避免 deepStrictEqual 因 vm 跨 realm 原型不同而失败。
+      calls.archives.push({ sessionId, options: { ...archiveOptions } })
+      return undefined
     }
   }
   const uiWorkspace = { openSession: (id) => calls.opened.push(id) }
@@ -180,11 +185,11 @@ function createHarness(options = {}) {
   }
   const { plugin, window } = loadPlugin({ localStorage, document, window: options.window })
   plugin.apply(ctx)
-  // /D、/G 源与 /ok 源是两个独立输入源，测试分别取用。
+  // /D、/G 源与 /end 源是两个独立输入源，测试分别取用。
   const source = sources.find((value) => value.name === 'workflow-shortcuts')
-  const okSource = sources.find((value) => value.name === 'dsh-workflow-shortcuts-todo')
+  const okSource = sources.find((value) => value.name === 'dsh-workflow-shortcuts-end')
   assert.ok(source, '应注册 /D、/G 输入源')
-  assert.ok(okSource, '应注册 /ok 输入源')
+  assert.ok(okSource, '应注册 /end 输入源')
   return { source, okSource, sources, calls, window }
 }
 
@@ -618,45 +623,50 @@ test('/G：计划模式同样追加执行附加要求，超长内容截断', asy
   assert.ok(prompt.length < 9000)
 })
 
-test('/ok：清除标题的 TODO 前缀且不归档会话', async () => {
+test('/end：先清 TODO 前缀，再以 stopActivity 归档当前会话', async () => {
   const { okSource, calls } = createHarness({ title: 'TODO：修复登录' })
-  const outcome = await okSource.matchEnter({ sessionId: 's1' }, '/ok', undefined, { attachments: 0 })
+  const outcome = await okSource.matchEnter({ sessionId: 's1' }, '/end', undefined, { attachments: 0 })
   const result = await outcome.claim.submit()
   assert.equal(result.kind, 'success')
-  assert.equal(result.text, '已清除 TODO，不归档会话')
+  assert.equal(result.text, '已归档当前会话')
   assert.deepEqual(calls.renames, [{ id: 's1', title: '修复登录' }])
+  assert.deepEqual(calls.archives, [{ sessionId: 's1', options: { stopActivity: true } }])
   assert.equal(calls.prompts.length, 0)
   assert.equal(calls.creates.length, 0)
 })
 
-test('/ok：无 TODO 标记时不改名', async () => {
+test('/end：无 TODO 标记时不改名，直接归档', async () => {
   const { okSource, calls } = createHarness({ title: '修复登录' })
-  const outcome = okSource.matchSpace({ sessionId: 's1' }, '/ok')
+  const outcome = await okSource.matchSpace({ sessionId: 's1' }, '/end')
   const result = await outcome.claim.submit()
   assert.equal(result.kind, 'success')
-  assert.equal(result.text, '当前没有 TODO 标记，不归档会话')
+  assert.equal(result.text, '已归档当前会话')
   assert.equal(calls.renames.length, 0)
+  assert.deepEqual(calls.archives, [{ sessionId: 's1', options: { stopActivity: true } }])
 })
 
-test('/ok：只匹配 /ok，不影响 /D、/G', async () => {
+test('/end：只匹配 /end，不影响 /D、/G', async () => {
   const { okSource } = createHarness()
   assert.equal(okSource.order, 30)
   assert.equal(okSource.matchSpace({ sessionId: 's1' }, '/D'), undefined)
   assert.equal(await okSource.matchEnter({ sessionId: 's1' }, '/G 任务'), undefined)
   const rows = await okSource.candidates()
-  assert.equal(JSON.stringify(rows.map((row) => row.label)), JSON.stringify(['/ok']))
+  assert.equal(JSON.stringify(rows.map((row) => row.label)), JSON.stringify(['/end']))
+  assert.equal(rows[0].name, 'end')
 })
 
-test('/ok：TODO D:、TODO C：前缀同样可清', async () => {
+test('/end：TODO D:、TODO C：前缀同样可清后归档', async () => {
   const d = createHarness({ title: 'TODO D: 写计划' })
-  const dClaim = (await d.okSource.matchEnter({ sessionId: 's1' }, '/ok', undefined, { attachments: 0 })).claim
+  const dClaim = (await d.okSource.matchEnter({ sessionId: 's1' }, '/end', undefined, { attachments: 0 })).claim
   await dClaim.submit()
   assert.equal(d.calls.renames[0].title, 'D: 写计划')
+  assert.equal(d.calls.archives.length, 1)
 
   const c = createHarness({ title: 'TODO C：查问题' })
-  const cClaim = (await c.okSource.matchEnter({ sessionId: 's1' }, '/ok', undefined, { attachments: 0 })).claim
+  const cClaim = (await c.okSource.matchEnter({ sessionId: 's1' }, '/end', undefined, { attachments: 0 })).claim
   await cClaim.submit()
   assert.equal(c.calls.renames[0].title, 'C：查问题')
+  assert.equal(c.calls.archives.length, 1)
 })
 
 test('/V：空白会话就地改名为 V：，不新建也不打开会话', async () => {
@@ -675,13 +685,13 @@ test('/V：空白会话就地改名为 V：，不新建也不打开会话', asyn
   assert.deepEqual(calls.opened, [])
   const prompt = calls.prompts[0].content[0].text
   assert.equal(prompt.split('\n')[0], 'You are a senior software testing expert.')
-  assert.equal(prompt.split('\n')[1], '')
+  assert.ok(prompt.split('\n').length <= 8, `核验提示词应 ≤8 行，实际 ${prompt.split('\n').length} 行`)
   assert.match(prompt, /只读核验会话/)
   assert.match(prompt, /^快照：abc1234$/m)
-  assert.match(prompt, /默认 1 轮/)
-  assert.match(prompt, /verify-again/)
   assert.match(prompt, /只报告，不改代码/)
+  assert.match(prompt, /报告格式：/)
   assert.match(prompt, /需要你执行/)
+  assert.doesNotMatch(prompt, /默认 1 轮|verify-again/)
   assert.doesNotMatch(prompt, /最多 25 次|25 次|40 次/)
 })
 
@@ -730,17 +740,17 @@ test('/VP：空白会话就地改名 V：计划：，提示词不带快照', asy
   assert.deepEqual(calls.opened, [])
   const prompt = calls.prompts[0].content[0].text
   assert.equal(prompt.split('\n')[0], 'You are a senior technical plan reviewer.')
-  assert.equal(prompt.split('\n')[1], '')
+  assert.ok(prompt.split('\n').length <= 8, `计划核验提示词应 ≤8 行，实际 ${prompt.split('\n').length} 行`)
   assert.match(prompt, /只读计划核验会话/)
   assert.match(prompt, /^计划文档：\/repo\/task\/a\/PLAN-a\.md$/m)
   assert.doesNotMatch(prompt, /\\n/)
   assert.match(prompt, /^核验重点：$/m)
-  assert.match(prompt, /plan-verify/)
-  assert.match(prompt, /默认 1 轮/)
-  assert.match(prompt, /verify-again/)
+  assert.match(prompt, /报告格式：/)
+  assert.match(prompt, /阻断项/)
   assert.match(prompt, /需要你执行/)
   assert.match(prompt, /快照：<已省略>/)
   assert.doesNotMatch(prompt, /快照：abc1234/)
+  assert.doesNotMatch(prompt, /默认 1 轮|verify-again/)
 })
 
 test('/VP 空参数：唯一候选自动使用，提示词只带路径不粘贴计划正文与原消息', async () => {
@@ -834,6 +844,13 @@ test('/V：非空会话不改名、不新建，只发子会话派单提示词', 
   assert.match(prompt, /^快照：abc1234$/m)
   assert.match(prompt, /只读核验会话/)
   assert.match(prompt, /不得自行在主会话核验/)
+  // 外层说明 ≤8 行，内层提示词必须原样嵌入分隔线之间。
+  assert.ok(prompt.split('子会话提示词：')[0].split('\n').length <= 8)
+  const inner = prompt.split('子会话提示词：\n-----\n')[1].split('\n-----')[0]
+  const blank = createHarness()
+  await blank.source.matchSpace({ sessionId: 's1' }, '/V')
+    .claim.submit('核验 guard 改动 快照：abc1234', {}, [])
+  assert.equal(inner, blank.calls.prompts[0].content[0].text)
 })
 
 test('/VP：非空会话不改名、不新建，只发计划核验子会话派单提示词', async () => {
@@ -853,8 +870,13 @@ test('/VP：非空会话不改名、不新建，只发计划核验子会话派�
   assert.match(prompt, /`V：计划核验`/)
   assert.match(prompt, /^计划文档：\/repo\/task\/a\/PLAN-a\.md$/m)
   assert.match(prompt, /只读计划核验会话/)
-  assert.match(prompt, /plan-verify/)
   assert.doesNotMatch(prompt, /快照：/)
+  assert.ok(prompt.split('子会话提示词：')[0].split('\n').length <= 8)
+  const inner = prompt.split('子会话提示词：\n-----\n')[1].split('\n-----')[0]
+  const blank = createHarness({ planText: '# 发布对齐\n' })
+  await blank.source.matchSpace({ sessionId: 's1' }, '/VP')
+    .claim.submit('/repo/task/a/PLAN-a.md 重点看回滚', {}, [])
+  assert.equal(inner, blank.calls.prompts[0].content[0].text)
 })
 
 test('/V、/VP：已带 V： 标题时拒绝嵌套核验，不改名也不发提示词', async () => {
@@ -886,14 +908,14 @@ test('/V、/VP：非空会话带图片时报错，提示新开空白会话', asy
   }
 })
 
-test('附件：/D、/G、/V、/VP 声明 attachments，/ok 不声明', async () => {
+test('附件：/D、/G、/V、/VP 声明 attachments，/end 不声明', async () => {
   const { source, okSource } = createHarness()
   for (const token of ['/D 任务', '/G 任务', '/C 问题', '/V 核验', '/VP 计划']) {
     const outcome = source.matchEnter({ sessionId: 's1' }, token, undefined, { attachments: 2 })
     assert.equal(outcome.claim.attachments, true, token)
   }
-  const ok = await okSource.matchEnter({ sessionId: 's1' }, '/ok', undefined, { attachments: 0 })
-  assert.equal(ok.claim.attachments, undefined)
+  const end = await okSource.matchEnter({ sessionId: 's1' }, '/end', undefined, { attachments: 0 })
+  assert.equal(end.claim.attachments, undefined)
 })
 
 test('/D：图片与文件按原顺序随讨论提示词发送，文本在最后', async () => {

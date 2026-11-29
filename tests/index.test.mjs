@@ -344,6 +344,22 @@ test('Host：末尾隐藏标记触发 TODO 标题且已带前缀时不重复', a
   assert.deepEqual(calls, ['TODO：修复登录'])
 })
 
+test('Host：普通 assistant 回复自动清除标题上的 TODO 前缀', async () => {
+  const { ctx, session, calls } = todoFixture({ id: 'clear-todo', title: 'TODO：修复登录' })
+  assert.equal(await onAssistantMessage(ctx, {}, session, todoMessage('已修复并跑完测试。')), true)
+  assert.deepEqual(calls, ['修复登录'])
+  // 已无前缀时不再重复 rename。
+  assert.equal(await onAssistantMessage(ctx, {}, session, todoMessage('补充一句说明。')), false)
+  assert.deepEqual(calls, ['修复登录'])
+})
+
+test('Host：带隐藏标记的回复仍加 TODO 前缀', async () => {
+  const { ctx, session, calls } = todoFixture({ id: 'keep-todo', title: '修复登录' })
+  assert.equal(await onAssistantMessage(ctx, {}, session, todoMessage(`请确认\n${USER_ACTION_MARKER}`)), true)
+  assert.deepEqual(calls, ['TODO：修复登录'])
+})
+
+
 test('Host：标记在中间、代码块或 reasoning 中不触发', async () => {
   const { ctx, session, calls } = todoFixture({ id: 'mid-marker' })
   assert.equal(await onAssistantMessage(ctx, {}, session, todoMessage('正文提及 <!-- dsh:user-action --> 但在中间')), false)

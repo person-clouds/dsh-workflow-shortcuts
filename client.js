@@ -348,36 +348,21 @@ return lines.join("\n");
 }
 
 /**
- * 核验会话提示词：只读、默认一轮（派单 prompt 写 verify-again 才加 1 轮）、只报告不改。
+ * 核验会话提示词：只读、只报告；预算与轮次由 context-guard 的核验态强制。
  *
- * 预算与只读由 context-guard 的核验态强制（标题 `V：`），
- * 这里的文字只是行为规范；阈值不在提示词里重复。
+ * 这里只给角色、只读红线、快照、核验范围与报告格式，不复述技能步骤。
  */
 function verifyPrompt(snapshot, task, overlay = "") {
 const sha = String(snapshot).trim();
 const scope = String(task).trim();
 const lines = [
 "You are a senior software testing expert.",
-"",
-"只读核验会话：只核执行结果与行为是否生效；不改代码、不提交、不装依赖、不重启服务。",
-""
+"只读核验会话：只核本次执行结果与行为是否真的生效；只报告，不改代码、不提交、不装依赖、不重启服务。"
 ];
 if (sha !== "") lines.push(`快照：${sha}`);
-lines.push(
-"步骤：",
-"1. 按 change-verify 技能的步骤核验（未加载时按同义步骤：读本次改动、跑验收命令、核对实际行为）。",
-"2. 默认 1 轮收敛；本轮未通过就以「不通过」收尾，不要自行加轮次；确需复核时由派单方在 prompt 写 `verify-again`，才允许再加 1 轮。",
-"3. 只报告，不改代码；发现问题指出文件:行与建议修补要点。",
-""
-);
-if (scope !== "") lines.push("核验范围：", scope, "");
-lines.push(
-"报告格式：",
-"- 结论：通过 / 不通过（一句话）。",
-"- 问题清单：严重度 + 文件:行 + 现象 + 建议。",
-"- 需要你执行：列出要主会话执行的命令或条目；没有就写「无」。"
-);
-if (overlay !== "") lines.push("", "附加要求：", overlay);
+if (scope !== "") lines.push("核验范围：", scope);
+lines.push("报告格式：结论（通过 / 不通过，一句话）+ 问题清单（严重度 + 文件:行 + 现象 + 建议）+「需要你执行」（没有就写「无」）。");
+if (overlay !== "") lines.push("附加要求：", overlay);
 return lines.join("\n");
 }
 
@@ -389,36 +374,20 @@ return String(text ?? "").replace(/(?:快照|snapshot)[：:]\s*[0-9a-f]{7,40}/gi
 /**
  * 计划核验会话提示词：只审计划，不实施；不写快照，同一计划可反复审。
  *
- * 只带计划路径与核验重点，不粘贴计划正文或原消息摘录：计划通常很长，
- * 粘贴既费 token，也会和「核验重点」「附加要求」重复。
- * 预算与只读同样由 context-guard 的核验态（标题 `V：`）强制。
+ * 只带计划路径与核验重点，不粘贴计划正文或原消息摘录；不复述技能步骤，
+ * 预算与只读由 context-guard 的核验态（标题 `V：`）强制。
  */
 function planVerifyPrompt(planPath, focus, overlay = "") {
 const focusText = withoutSnapshotText(focus).trim();
 const overlayText = withoutSnapshotText(overlay).trim();
 const lines = [
 "You are a senior technical plan reviewer.",
-"",
-"只读计划核验会话：只审查计划文档本身；不实施、不改文件、不提交、不装依赖、不重启服务。",
-"",
-`计划文档：${planPath}`,
-""
+"只读计划核验会话：只审查计划文档本身；只报告，不改计划、不实施、不提交、不装依赖、不重启服务。",
+`计划文档：${planPath}`
 ];
-if (focusText !== "") lines.push("核验重点：", focusText, "");
-lines.push(
-"步骤：",
-"1. 按 plan-verify 技能的步骤核验（未加载时按同义步骤：目标对齐、事实、可执行性、验收可判定、反例与安全、文档一致性）。",
-"2. 只读核验；不执行计划里的验收命令，只确认命令存在且结果可判定。",
-"3. 默认 1 轮收敛；仍未收敛就按「需修订/不可执行」收尾；确需复核时由派单方在 prompt 写 `verify-again`，才允许再加 1 轮。",
-"4. 只报告，不改计划；阻断项给文件:行与建议补法。",
-"",
-"报告格式：",
-"- 结论：可执行 / 需修订 / 不可执行（一句话）。",
-"- 阻断项：严重度 + 位置 + 问题 + 证据 + 建议。",
-"- 缺口与反例：未验证事实、边界/失败/并发/回滚。",
-"- 需要你执行：补充证据或决策；没有就写「无」。"
-);
-if (overlayText !== "") lines.push("", "附加要求：", overlayText);
+if (focusText !== "") lines.push("核验重点：", focusText);
+lines.push("报告格式：结论（可执行 / 需修订 / 不可执行，一句话）+ 阻断项（严重度 + 位置 + 问题 + 证据 + 建议）+ 缺口与反例（未验证事实、边界/失败/并发/回滚）+「需要你执行」（没有就写「无」）。");
+if (overlayText !== "") lines.push("附加要求：", overlayText);
 return lines.join("\n");
 }
 
@@ -427,6 +396,7 @@ return lines.join("\n");
  *
  * 子会话没有 `V：` 标题，context-guard 的只读硬拦不生效，只读只能靠这里的文字约束；
  * 内层提示词必须原样使用，避免主 Agent 改写后丢掉只读与报告格式要求。
+ * 外层说明控制在 8 行内，内层提示词原样嵌在分隔线之间。
  */
 function subagentVerificationPrompt(key, inner) {
 const isPlan = key === "VP";
@@ -436,14 +406,10 @@ const role = isPlan
 const description = isPlan ? "V：计划核验" : "V：核验改动";
 return [
 role,
-"",
-"本会话不自行核验：按下面步骤开一个只读核验子会话，并只汇总它的结果。",
-"",
-"1. 调用 `subagent` 工具：`description` 用 `" + description + "`，`prompt` 参数使用下方「子会话提示词」全文，不要改写或删减。",
-"2. 子会话只读：不改代码、不提交、不装依赖、不重启服务，只输出结论与问题清单。",
-"3. 拿到子会话结果后，把「结论」「问题清单」「需要你执行」汇总到本会话展示；然后停下，不继续实施。",
-"4. 若当前 Agent 没有 `subagent` 工具，明确告知无法开子会话，不得自行在主会话核验。",
-"",
+"本会话不自行核验：调用 `subagent` 工具开只读核验子会话；`description` 用 `" + description + "`，`prompt` 参数原样使用下方「子会话提示词」，不要改写或删减。",
+"子会话只读：不改代码、不提交、不装依赖、不重启服务，只输出结论与问题清单。",
+"拿到子会话结果后，把「结论」「问题清单」「需要你执行」汇总到本会话展示，然后停下，不继续实施。",
+"若当前 Agent 没有 `subagent` 工具，明确告知无法开子会话，不得自行在主会话核验。",
 "子会话提示词：",
 "-----",
 String(inner),
@@ -659,37 +625,41 @@ submit(key, session, args, attachments)
 }
 
 /**
- * `/ok`：只清除当前会话标题的 TODO 前缀，不归档、不改动会话内容。
+ * `/end`：归档当前会话，归档前 best-effort 清除标题的 TODO 前缀。
  *
- * 标题是 session 的 projection，不在 SessionSnapshot 上；读
- * `getSnapshot().title` 永远得到空串，必须经 `projections.faceOf("title")`。
+ * 归档到工作区的会话归档列表（可取消归档），不是结束/注销会话；归档后
+ * 会话从当前列表移出。标题是 session 的 projection，不在 SessionSnapshot 上；
+ * 读 `getSnapshot().title` 永远得到空串，必须经 `projections.faceOf("title")`。
+ * 标题读取或改名失败只记录，不阻止归档。`stopActivity: true` 让运行中的
+ * 会话活动一并停止，避免归档后仍有后台回合。
  */
-function okClaim(session) {
+function endClaim(session) {
 return {
-name: "ok",
-token: "/ok ",
+name: "end",
+token: "/end ",
 submit: async () => {
-let hadTodo = false;
 try {
 await sessions.using(session.sessionId, { source: "workflowShortcuts" }, async (reference) => {
 const bindingSession = reference.binding.session;
 const title = String(bindingSession.projections.faceOf("title").getSnapshot() ?? "");
 const next = stripTodoPrefix(title);
-hadTodo = next !== title;
-if (!hadTodo) return;
+if (next === title) return;
 const renamed = await bindingSession.rename(next);
 if (!renamed.ok) throw remoteFailure("session.rename", renamed);
 });
 } catch (error) {
+// 清 TODO 只是归档前的附加动作，失败不影响归档。
+console.warn(`dsh-workflow-shortcuts: 归档前清除 TODO 前缀失败 session=${session.sessionId}`, error);
+}
+try {
+await workspaces.archiveSession(session.sessionId, { stopActivity: true });
+} catch (error) {
 return {
 kind: "error",
-text: `操作失败：${error instanceof Error ? error.message : String(error)}`
+text: `归档失败：${error instanceof Error ? error.message : String(error)}`
 };
 }
-return {
-kind: "success",
-text: hadTodo ? "已清除 TODO，不归档会话" : "当前没有 TODO 标记，不归档会话"
-};
+return { kind: "success", text: "已归档当前会话" };
 }
 };
 }
@@ -1014,19 +984,19 @@ const unregister = inputTriggers.registerSource(source);
 return () => unregister();
 }, "workflow-shortcuts: source");
 
-// 独立的 `/ok` 输入源：不改动上面的 /D、/G 源，二者互不影响。
+// 独立的 `/end` 输入源：不改动上面的 /D、/G 源，二者互不影响。
 ctx.effect(() => inputTriggers.registerSource({
 trigger: "/",
-name: "dsh-workflow-shortcuts-todo",
+name: "dsh-workflow-shortcuts-end",
 order: 30,
 showGroupTitle: false,
 candidates: async () => [
-{ name: "ok", label: "/ok", description: "清除当前会话的 TODO 标记，不归档会话" }
+{ name: "end", label: "/end", description: "归档当前会话（先清 TODO 前缀）" }
 ],
-matchSpace: (session, token) => token.toLowerCase() === "/ok" ? { claim: okClaim(session) } : undefined,
-matchEnter: async (session, line) => line.trim().toLowerCase() === "/ok" ? { claim: okClaim(session) } : undefined,
-onPick: (pick) => pick.candidate.name === "ok" ? { claim: okClaim(pick.session) } : undefined
-}), "workflow-shortcuts: /ok source");
+matchSpace: (session, token) => token.toLowerCase() === "/end" ? { claim: endClaim(session) } : undefined,
+matchEnter: async (session, line) => line.trim().toLowerCase() === "/end" ? { claim: endClaim(session) } : undefined,
+onPick: (pick) => pick.candidate.name === "end" ? { claim: endClaim(pick.session) } : undefined
+}), "workflow-shortcuts: /end source");
 }
 
 exports.apply = apply;
