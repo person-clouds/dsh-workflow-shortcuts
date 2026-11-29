@@ -1,7 +1,7 @@
 ---
 implementation_status: done
 created_at: 2026-11-23 13:00:00
-updated_at: 2026-11-23 13:20:19
+updated_at: 2026-11-29 12:58:00
 ---
 
 # PLAN：V/VP 子会话核验
@@ -59,3 +59,4 @@ updated_at: 2026-11-23 13:20:19
 
 - 2026-11-23：按计划完成。空白会话就地改名并发核验提示词；非空会话改为向主 Agent 发 `subagent` 派单提示词，不再 `sessions.create`、不再 `openSession`；新增 `V：`/`TODO：V：` 标题拦截与非空会话图片报错；文件附件沿用既有拒绝逻辑。
 - `npm test` 82/82 通过；`SPEC.md`、`README.md`、`README.en.md`、`STATUS.md` 已同步；版本仍为 `0.5.0`（0.4.0 与 0.5.0 均未发布）。
+- 2026-11-29 12:58 复查（backlog 第 7 条）：验收第 3 条「GUI 手工验证非空会话 `/V` 出现子会话卡片」从未执行，现有证据只有 `npm test 82/82`；状态保持 done（代码与单测已交付），GUI 项标**未验证**，待真实会话回放后补。
