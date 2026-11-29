@@ -6,6 +6,21 @@
 - 公开仓库：<https://github.com/person-clouds/dsh-workflow-shortcuts>
 - 发布入口：[PUBLISHING.md](PUBLISHING.md)、[market 条目](market/person-clouds__dsh-workflow-shortcuts.yml)
 
+## 待实施（2026-11-29，尚未开工）
+
+按 [`FIX-BACKLOG-dsh-plugins.md`](/home/zh/www/personalCloud/bugfix/FIX-BACKLOG-dsh-plugins.md) 第 2、3 条整改，本轮只完成定位与前置复核，**代码零改动**（工作区干净，`npm test` 基线 82/82 通过）。
+
+第 2 条（TODO 语义 + `/ok`→`/end`）：
+
+- [ ] `index.js:101` 现为「只在命中隐藏标记或「需要你执行」小节时加 TODO 前缀」，缺「普通回复即清前缀」的反向分支：非需动作回复应 `stripTodoPrefix` 后 `rename`。
+- [ ] `/ok` 改名 `/end`，且语义由「清前缀」改为「归档当前会话」；客户端 `inject` 无 `workspaceRegistry`，归档能力须由 Host 侧 `index.js` 用 `ctx.workspaceRegistry.archiveSession(id, { stopActivity: true })` 暴露给客户端调用（参考 `dsh-superagent/src/app/sessions.ts:210-213`）。
+- [ ] 同步 `/ok` 全部落点：`client.js:1024` 命令表、`client.js:669` 的 `okClaim` name/token、`README.md`、`README.en.md`、`SPEC.md:68,80`、本文件 `:5,:27,:89-90`、`market/person-clouds__dsh-workflow-shortcuts.yml:5-6`、`tests/client.test.mjs:185-187,621,632,641`。
+
+第 3 条（提示词瘦身）：
+
+- [ ] `client.js:356-382` `verifyPrompt`、`:396-423` `planVerifyPrompt` 各压到 ≤8 行，只留「角色 + 只读红线 + 计划路径/快照 + 报告格式」；删技能步骤回顾与「默认 1 轮 / verify-again」说明。
+- [ ] `npm test` 保持全绿（含 `/V`、`/VP` 用例）。
+
 ## 2026-11-23 最新：/V、/VP 改为空白会话就地核验 + 非空会话子会话核验（0.5.0）
 
 - [x] 行为矩阵：空白会话（`summary.blank === true`）就地改名 `V：…`/`V：计划：…` 并发只读核验提示词，不再 `sessions.create`、不再 `uiWorkspace.openSession`；已有内容的会话不改名、不新建，向主 Agent 发子会话派单提示词（`subagent`，`description` 为 `V：核验改动`/`V：计划核验`），子会话只读、只报告，结论与问题清单汇总回主会话；
