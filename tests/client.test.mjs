@@ -1174,7 +1174,7 @@ test('/P：onPick 点选已存名称填 /P 名称 文本，点选命令行填 /P
 
 test('/P：add 保存后可从 localStorage 读回', async () => {
   const { pSource, calls, storage } = createHarness()
-  const result = await (pSource.matchEnter({ sessionId: 's1' }, '/P add 代码审查 请先跑 npm test 再改代码')).claim.submit('add 代码审查 请先跑 npm test 再改代码', {}, [])
+  const result = await (await pSource.matchEnter({ sessionId: 's1' }, '/P add 代码审查 请先跑 npm test 再改代码')).claim.submit('add 代码审查 请先跑 npm test 再改代码', {}, [])
   assert.equal(result.kind, 'success')
   assert.match(result.text, /已保存 prompt「代码审查」/)
   assert.deepEqual(storedPrompts({ storage }), { 代码审查: '请先跑 npm test 再改代码' })
@@ -1186,7 +1186,7 @@ test('/P：同名覆盖并提示，内容更新', async () => {
   const { pSource, storage } = createHarness({
     localStorage: { [PROMPTS_KEY]: JSON.stringify({ 代码审查: '旧内容' }) }
   })
-  const result = await (pSource.matchEnter({ sessionId: 's1' }, '/P add 代码审查 新内容')).claim.submit('add 代码审查 新内容', {}, [])
+  const result = await (await pSource.matchEnter({ sessionId: 's1' }, '/P add 代码审查 新内容')).claim.submit('add 代码审查 新内容', {}, [])
   assert.equal(result.kind, 'success')
   assert.match(result.text, /已覆盖同名 prompt「代码审查」/)
   assert.deepEqual(storedPrompts({ storage }), { 代码审查: '新内容' })
@@ -1196,7 +1196,7 @@ test('/P：del 删除已存条目', async () => {
   const { pSource, storage } = createHarness({
     localStorage: { [PROMPTS_KEY]: JSON.stringify({ 代码审查: '内容' }) }
   })
-  const result = await (pSource.matchEnter({ sessionId: 's1' }, '/P del 代码审查')).claim.submit('del 代码审查', {}, [])
+  const result = await (await pSource.matchEnter({ sessionId: 's1' }, '/P del 代码审查')).claim.submit('del 代码审查', {}, [])
   assert.equal(result.kind, 'success')
   assert.deepEqual(storedPrompts({ storage }), {})
 })
@@ -1237,7 +1237,7 @@ test('/P：名称发送内容且不改标题、不新建会话', async () => {
   const { pSource, calls } = createHarness({
     localStorage: { [PROMPTS_KEY]: JSON.stringify({ 代码审查: '请先跑 npm test 再改代码' }) }
   })
-  const result = await (pSource.matchEnter({ sessionId: 's1' }, '/P 代码审查')).claim.submit('代码审查', {}, [])
+  const result = await (await pSource.matchEnter({ sessionId: 's1' }, '/P 代码审查')).claim.submit('代码审查', {}, [])
   assert.equal(result.kind, 'success')
   assert.equal(calls.prompts.length, 1)
   assert.equal(calls.prompts[0].id, 's1')
@@ -1249,7 +1249,7 @@ test('/P：名称发送内容且不改标题、不新建会话', async () => {
 
 test('/P：未知名称报错', async () => {
   const { pSource, calls } = createHarness()
-  const result = await (pSource.matchEnter({ sessionId: 's1' }, '/P 没有这个')).claim.submit('没有这个', {}, [])
+  const result = await (await pSource.matchEnter({ sessionId: 's1' }, '/P 没有这个')).claim.submit('没有这个', {}, [])
   assert.equal(result.kind, 'error')
   assert.match(result.text, /未找到 prompt「没有这个」/)
   assert.equal(calls.prompts.length, 0)
@@ -1264,7 +1264,7 @@ test('/P 空参：弹框点选即发送保存内容', async () => {
       clickPromptSend(dialog, 0)
     }
   })
-  const result = await (pSource.matchEnter({ sessionId: 's1' }, '/P ')).claim.submit('', {}, [])
+  const result = await (await pSource.matchEnter({ sessionId: 's1' }, '/P ')).claim.submit('', {}, [])
   assert.equal(result.kind, 'success')
   assert.equal(calls.prompts.length, 1)
   assert.equal(calls.prompts[0].content[0].text, '先跑 npm test')
@@ -1277,7 +1277,7 @@ test('/P 空参：弹框删除条目后列表刷新，取消不发提示词', as
     localStorage: { [PROMPTS_KEY]: JSON.stringify({ a: '内容甲', b: '内容乙' }) },
     onDialog(d) { dialog = d }
   })
-  const pending = await (pSource.matchEnter({ sessionId: 's1' }, '/P')).claim.submit('', {}, [])
+  const pending = (await pSource.matchEnter({ sessionId: 's1' }, '/P')).claim.submit('', {}, [])
   const rows = promptRows(dialog)
   assert.equal(rows.length, 2)
   clickPromptDelete(dialog, 0)
@@ -1294,7 +1294,7 @@ test('/P 空参：弹框取消不发提示词', async () => {
     localStorage: { [PROMPTS_KEY]: JSON.stringify({ a: '内容甲' }) },
     onDialog(dialog) { dialog.children[2].listeners.click[0]() }
   })
-  const result = await (pSource.matchEnter({ sessionId: 's1' }, '/P ')).claim.submit('', {}, [])
+  const result = await (await pSource.matchEnter({ sessionId: 's1' }, '/P ')).claim.submit('', {}, [])
   assert.equal(result.kind, 'success')
   assert.equal(calls.prompts.length, 0)
 })
@@ -1307,21 +1307,21 @@ test('/P：JSON 损坏回退空库，弹框提示空库，add 可重新写入', 
       dialog.children[2].listeners.click[0]()
     }
   })
-  const empty = await (pSource.matchEnter({ sessionId: 's1' }, '/P ')).claim.submit('', {}, [])
+  const empty = await (await pSource.matchEnter({ sessionId: 's1' }, '/P ')).claim.submit('', {}, [])
   assert.equal(empty.kind, 'success')
   assert.equal(calls.prompts.length, 0)
-  const add = await (pSource.matchEnter({ sessionId: 's1' }, '/P add 新名字 内容')).claim.submit('add 新名字 内容', {}, [])
+  const add = await (await pSource.matchEnter({ sessionId: 's1' }, '/P add 新名字 内容')).claim.submit('add 新名字 内容', {}, [])
   assert.equal(add.kind, 'success')
   assert.deepEqual(storedPrompts({ storage }), { 新名字: '内容' })
 })
 
 test('/P：localStorage 读取抛错回退空库；写入抛错报保存失败', async () => {
   const { pSource, storage } = createHarness({ localStorageGetItemError: new Error('denied') })
-  const use = await (pSource.matchEnter({ sessionId: 's1' }, '/P 已有名字')).claim.submit('已有名字', {}, [])
+  const use = await (await pSource.matchEnter({ sessionId: 's1' }, '/P 已有名字')).claim.submit('已有名字', {}, [])
   assert.equal(use.kind, 'error')
   assert.match(use.text, /未找到 prompt「已有名字」/)
   const { pSource: writeBroken } = createHarness({ localStorageSetItemError: new Error('quota') })
-  const add = await (writeBroken.matchEnter({ sessionId: 's1' }, '/P add 新名字 内容')).claim.submit('add 新名字 内容', {}, [])
+  const add = await (await writeBroken.matchEnter({ sessionId: 's1' }, '/P add 新名字 内容')).claim.submit('add 新名字 内容', {}, [])
   assert.equal(add.kind, 'error')
   assert.match(add.text, /保存失败/)
 })

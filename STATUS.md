@@ -6,6 +6,12 @@
 - 公开仓库：<https://github.com/person-clouds/dsh-workflow-shortcuts>
 - 发布入口：[PUBLISHING.md](PUBLISHING.md)、[market 条目](market/person-clouds__dsh-workflow-shortcuts.yml)
 
+## 2026-12-08：/P 菜单点选上拉（动态候选 + onPick 填文本）
+- [x] `client.js`：`/P` 候选动态化——`candidates(session, {query})` 返回静态 `/P` 行 + 已存 prompt 名称（大小写不敏感子串过滤，附内容预览），`onPick` 点选名称返回 `{ text: "/P <名称> " }`、点选 `/P` 返回 `{ text: "/P " }`（仿 `dsh-client-ui-skill` 模式，不自造弹框）；移除 `matchSpace`（空格不再 claim 直发），回车 `matchEnter` 仍直发；新增 `promptCandidates`/`promptPreview`。
+- [x] `tests/client.test.mjs`：注册用例改断言 `matchSpace` 为 undefined；新增候选过滤与 onPick 填文本两个用例；14 处 `matchSpace(...).claim.submit` 改 `matchEnter` 并补 await；`npm test` 100/100。
+- [x] 同步 `README.md`、`README.en.md`、`SPEC.md`、本文件。
+- [ ] 待验证：重启 `dsh web` 后 `/P` 后输入出现已存名称、点选填文本、回车发送。
+
 ## 2026-12-08：/end、/P 命令面板排序调整
 
 - [x] `client.js`：`/end` 输入源 `dsh-workflow-shortcuts-end` order 30 → -1000（与主工作流分组同序、紧随其后渲染，面板里并入主工作流分组）；`/P` 输入源 `dsh-workflow-shortcuts-prompts` order 31 → -999，自成一组排在主工作流分组下面；`tests/client.test.mjs` 两处断言同步；`SPEC.md` 更新。

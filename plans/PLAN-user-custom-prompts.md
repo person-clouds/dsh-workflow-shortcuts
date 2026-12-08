@@ -51,3 +51,4 @@ updated_at: 2026-12-08 14:45:00
 
 - 2026-12-08 14:02:57：创建计划；形态（独立 /P 命令）与存储（localStorage）已经用户确认。
 - 2026-12-08 14:45:00：实现完成——`client.js` 新增常量/读写/校验/分发/弹框/独立输入源；`tests/client.test.mjs` 补 13 用例，`npm test` 98/98；README、README.en、SPEC、STATUS 同步；`implementation_status` 按门禁枚举置 `done`。
+- 2026-12-08 16:35:00：菜单点选上拉——`candidates` 改为动态（query 过滤已存名称 + 内容预览），`onPick` 点选填 `/P <名称> ` 文本（仿 skill 插件），移除 `matchSpace`；新增 2 用例、14 处测试入口改 `matchEnter`，`npm test` 100/100；README/README.en/SPEC/STATUS 同步。
