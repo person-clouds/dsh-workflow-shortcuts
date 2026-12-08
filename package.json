@@ -5,7 +5,7 @@
   },
   "version": "0.5.0",
   "type": "module",
-  "description": "DSH Web 工作流快捷命令：/D 讨论并落计划，/G 按计划或文字新建会话，/V 核验执行结果，/VP 审查计划，/end 归档当前会话（归档前清 TODO 前缀）。",
+  "description": "DSH Web 工作流快捷命令：/D 讨论并落计划，/G 按计划或文字新建会话，/C 当前会话查问题，/V 核验改动，/VP 审计划，/end 归档会话。",
   "exports": {
     ".": "./index.js",
     "./client": "./client.js"
