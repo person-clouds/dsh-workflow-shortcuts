@@ -1,7 +1,7 @@
 # 发布到 DSH 插件市场
 
-> 状态：**`0.4.0` 待发布（`npm publish` 需用户 2FA）；上一版 `0.3.1` 已发布。**
-> 包名：`dsh-workflow-shortcuts`（npm 已发布版 `0.3.1`，本轮待发 `0.4.0`）
+> 状态：**`0.5.0` 待发布（`npm publish` 需用户 2FA）；上一版 `0.4.0` 已发布。**
+> 包名：`dsh-workflow-shortcuts`（npm 已发布版 `0.4.0`，本轮待发 `0.5.0`）
 > 公开仓库：<https://github.com/person-clouds/dsh-workflow-shortcuts>
 > 市场条目：`market/person-clouds__dsh-workflow-shortcuts.yml`
 
