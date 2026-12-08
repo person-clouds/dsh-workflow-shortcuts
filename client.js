@@ -39,13 +39,13 @@ icon: IconPlayOutlineRegular
 },
 V: {
 name: "v",
-description: "核验：新建只读核验会话，检查改动是否真的生效",
+description: "核验：新建只读核验会话（计划文档可修订），检查改动是否真的生效",
 hint: "[改动说明 | 快照 sha]",
 icon: IconChecklistOutlineRegular
 },
 VP: {
 name: "vp",
-description: "计划核验：只读审查计划的完善性、反例与安全性",
+description: "计划核验：只读审查计划的完善性、反例与安全性（计划文档可修订）",
 hint: "[计划文档路径 | 空=最近消息选择]",
 icon: IconChecklistOutlineRegular
 }
@@ -357,7 +357,7 @@ const sha = String(snapshot).trim();
 const scope = String(task).trim();
 const lines = [
 "You are a senior software testing expert.",
-"只读核验会话：只核本次执行结果与行为是否真的生效；只报告，不改代码、不提交、不装依赖、不重启服务。"
+"只读核验会话：只核本次执行结果与行为是否真的生效；只报告，不改代码、不提交、不装依赖、不重启服务；计划文档（plans/ 目录下 .md 或 PLAN-*.md）可就地修订。"
 ];
 if (sha !== "") lines.push(`快照：${sha}`);
 if (scope !== "") lines.push("核验范围：", scope);
@@ -382,7 +382,7 @@ const focusText = withoutSnapshotText(focus).trim();
 const overlayText = withoutSnapshotText(overlay).trim();
 const lines = [
 "You are a senior technical plan reviewer.",
-"只读计划核验会话：只审查计划文档本身；只报告，不改计划、不实施、不提交、不装依赖、不重启服务。",
+"只读计划核验会话：只审查计划文档本身；只报告，不实施代码、不提交、不装依赖、不重启服务；计划文档可就地修订。",
 `计划文档：${planPath}`
 ];
 if (focusText !== "") lines.push("核验重点：", focusText);
@@ -407,7 +407,7 @@ const description = isPlan ? "V：计划核验" : "V：核验改动";
 return [
 role,
 "本会话不自行核验：调用 `subagent` 工具开只读核验子会话；`description` 用 `" + description + "`，`prompt` 参数原样使用下方「子会话提示词」，不要改写或删减。",
-"子会话只读：不改代码、不提交、不装依赖、不重启服务，只输出结论与问题清单。",
+"子会话只读：不改代码、不提交、不装依赖、不重启服务，只输出结论与问题清单；计划文档（plans/ 目录下 .md 或 PLAN-*.md）可就地修订。",
 "拿到子会话结果后，把「结论」「问题清单」「需要你执行」汇总到本会话展示，然后停下，不继续实施。",
 "若当前 Agent 没有 `subagent` 工具，明确告知无法开子会话，不得自行在主会话核验。",
 "子会话提示词：",

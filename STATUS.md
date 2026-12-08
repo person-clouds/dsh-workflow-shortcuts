@@ -1,10 +1,17 @@
 # STATUS — dsh-workflow-shortcuts
 
-- 更新时间：2026-11-29
+- 更新时间：2026-12-08
 - 版本：`0.5.0`（命令输入支持附件；`0.4.0` 与 `0.5.0` 均未发布，`npm publish` 需用户 2FA）
 - 一句话：DSH Web 工作流快捷命令 `/D` 讨论并落成计划文档，`/G` 按计划文档或输入文字新建会话处理，`/C` 在当前会话查问题并直接处理，`/V` 核验改动（空白会话就地只读核验，非空会话派子会话核验），`/VP` 审计划文档，`/end` 归档当前会话。
 - 公开仓库：<https://github.com/person-clouds/dsh-workflow-shortcuts>
 - 发布入口：[PUBLISHING.md](PUBLISHING.md)、[market 条目](market/person-clouds__dsh-workflow-shortcuts.yml)
+
+## 2026-12-08：核验态放开「改计划」（配套 dsh-context-guard 同日改动）
+
+- [x] 背景：用户要求「V 和 VP 可以修改计划，把这个口子放开」。核验会话只读但计划文档可就地修订：`write`/`edit` 目标在 `plans/` 目录下（任意深度 `.md`）或文件名为 `PLAN-*.md` 时放行，其余写目标仍拦截；硬拦在 `dsh-context-guard` 按路径判定（`isPlanWriteTarget`），本仓只改提示词与文档。
+- [x] `client.js`：`verifyPrompt`/`planVerifyPrompt`/`subagentVerificationPrompt` 的只读红线改为「不改代码/不实施，计划文档可就地修订」；`/V`、`/VP` 命令面板描述补「计划文档可修订」。
+- [x] `skills/change-verify/SKILL.md`、`skills/plan-verify/SKILL.md`：只读边界改为「禁止 edit/write 改文件（计划文档除外）」，description 同步。
+- [x] 同步 `README.md`、`README.en.md`、`SPEC.md`；`npm test` 通过。
 
 ## 2026-11-29：第 2、3 条整改完成（TODO 自动清除、`/end` 归档、提示词瘦身）
 
