@@ -333,6 +333,23 @@ if (typeof dialog.showModal === "function") dialog.showModal();
 });
 }
 
+/** 候选行内容预览：压成一行、截断。 */
+function promptPreview(content) {
+const one = String(content).replace(/\s+/g, " ").trim();
+return one.length > 50 ? `${one.slice(0, 50)}…` : one;
+}
+
+/** /P 菜单候选：静态命令行 + 已存 prompt 名称（按 query 过滤，大小写不敏感子串）。 */
+function promptCandidates(query) {
+const q = String(query ?? "").toLowerCase();
+const rows = [{ name: "P", label: "/P", description: "常用 prompt：保存与一键发送" }];
+for (const name of Object.keys(readPrompts())) {
+if (q !== "" && !name.toLowerCase().includes(q)) continue;
+rows.push({ name, description: promptPreview(readPrompts()[name]) });
+}
+return rows;
+}
+
 /** /P 的 claim：不支持附件（仿 /end），内容作为普通用户消息发到当前会话，不改标题。send 由 apply 注入。 */
 function promptClaim(session, send) {
 return {
@@ -1191,7 +1208,7 @@ return () => unregister();
 ctx.effect(() => inputTriggers.registerSource({
 trigger: "/",
 name: "dsh-workflow-shortcuts-end",
-order: 30,
+order: -1000,
 showGroupTitle: false,
 candidates: async () => [
 { name: "end", label: "/end", description: "归档当前会话（先清 TODO 前缀）" }
@@ -1205,18 +1222,21 @@ onPick: (pick) => pick.candidate.name === "end" ? { claim: endClaim(pick.session
 ctx.effect(() => inputTriggers.registerSource({
 trigger: "/",
 name: "dsh-workflow-shortcuts-prompts",
-order: 31,
+order: -999,
 showGroupTitle: false,
-candidates: async (session) => {
+candidates: async (session, { query }) => {
 if (sessions.subagentAddress(session.sessionId) !== undefined) return [];
-return [{ name: "P", label: "/P", description: "常用 prompt：保存与一键发送" }];
+return promptCandidates(query);
 },
-matchSpace: (session, token) => token.toLowerCase() === "/p" ? { claim: promptClaim(session, sendPrompt) } : undefined,
 matchEnter: async (session, line) => {
 const token = line.trim().split(/\s/)[0] ?? "";
 return token.toLowerCase() === "/p" ? { claim: promptClaim(session, sendPrompt) } : undefined;
 },
-onPick: (pick) => pick.candidate.name === "P" ? { claim: promptClaim(pick.session) } : undefined
+onPick: (pick) => {
+const name = pick.candidate.name;
+if (name === "P") return { text: "/P " };
+return { text: `/P ${name} ` };
+}
 }), "workflow-shortcuts: /P source");
 }
 

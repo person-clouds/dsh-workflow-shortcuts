@@ -6,9 +6,13 @@
 - 公开仓库：<https://github.com/person-clouds/dsh-workflow-shortcuts>
 - 发布入口：[PUBLISHING.md](PUBLISHING.md)、[market 条目](market/person-clouds__dsh-workflow-shortcuts.yml)
 
+## 2026-12-08：/end、/P 命令面板排序调整
+
+- [x] `client.js`：`/end` 输入源 `dsh-workflow-shortcuts-end` order 30 → -1000（与主工作流分组同序、紧随其后渲染，面板里并入主工作流分组）；`/P` 输入源 `dsh-workflow-shortcuts-prompts` order 31 → -999，自成一组排在主工作流分组下面；`tests/client.test.mjs` 两处断言同步；`SPEC.md` 更新。
+
 ## 2026-12-08：/P 常用 prompt（localStorage，独立 /P 命令）
 
-- [x] `client.js`：新增独立 `/P` 输入源 `dsh-workflow-shortcuts-prompts`（仿 `/end`，order 31，子代理会话 candidates 返回空，不支持附件）；`readPrompts`/`writePrompts`（键 `dsh-workflow-shortcuts.prompts`，JSON 损坏或存储不可用回退空库，写失败返回 false）、`validatePromptName`（非空、≤30 字符、不得与 `D`/`G`/`C`/`V`/`VP`/`P`/`end` 重名，大小写不敏感）、`addPrompt`（上限 50 条、单条 4000 字符，同名覆盖并提示）、`delPrompt`、`usePrompt`（复用 `sendPrompt(sessionId, content, undefined)`，不改标题、不新建会话）、`promptCommandSubmit`（add/del/名称分发，空参弹框）、`choosePrompt` 弹框（全部 `textContent`，发送/删除/取消）。
+- [x] `client.js`：新增独立 `/P` 输入源 `dsh-workflow-shortcuts-prompts`（仿 `/end`，order -1001，子代理会话 candidates 返回空，不支持附件）；`readPrompts`/`writePrompts`（键 `dsh-workflow-shortcuts.prompts`，JSON 损坏或存储不可用回退空库，写失败返回 false）、`validatePromptName`（非空、≤30 字符、不得与 `D`/`G`/`C`/`V`/`VP`/`P`/`end` 重名，大小写不敏感）、`addPrompt`（上限 50 条、单条 4000 字符，同名覆盖并提示）、`delPrompt`、`usePrompt`（复用 `sendPrompt(sessionId, content, undefined)`，不改标题、不新建会话）、`promptCommandSubmit`（add/del/名称分发，空参弹框）、`choosePrompt` 弹框（全部 `textContent`，发送/删除/取消）。
 - [x] `tests/client.test.mjs`：新增 13 个用例（add 保存、del、同名覆盖、空内容、名称超长、内置命令重名、内容超长、50 条上限、use 不改标题、未知名称、空参弹框发送/删除/取消、JSON 损坏回退、localStorage 读写抛错、子代理无候选）；`npm test` 98/98 通过。
 - [x] 同步 `README.md`、`README.en.md`、`SPEC.md`、本文件；计划 [plans/PLAN-user-custom-prompts.md](plans/PLAN-user-custom-prompts.md) 已实现。
 - [ ] 待验证：重启 `dsh web` 后命令面板出现 `/P`，`/P add` 后 `/P <名称>` 发送内容，空参弹框点选发送与删除（浏览器真实交互）。
