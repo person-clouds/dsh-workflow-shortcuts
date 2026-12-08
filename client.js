@@ -55,6 +55,10 @@ const RECENT_MESSAGES_KEY = "dsh-workflow-shortcuts.recentMessages";
 const DEFAULT_RECENT_MESSAGES = 5;
 const MIN_RECENT_MESSAGES = 1;
 const MAX_RECENT_MESSAGES = 50;
+const PROMPTS_KEY = "dsh-workflow-shortcuts.prompts";
+const MAX_PROMPT_ENTRIES = 50;
+const MAX_PROMPT_CHARS = 4000;
+const MAX_PROMPT_NAME_CHARS = 30;
 const CONFIG_GLOBAL = "__DSH_WORKFLOW_SHORTCUTS_CONFIG__";
 
 /**
@@ -138,6 +142,205 @@ return value;
 } catch {
 return DEFAULT_RECENT_MESSAGES;
 }
+}
+
+/** 内置命令名（/P 自身与 /end 也算），保存的 prompt 名称不得与之重名（大小写不敏感）。 */
+const BUILTIN_PROMPT_NAMES = new Set(["D", "G", "C", "V", "VP", "P", "END"]);
+
+/** 读取常用 prompt 库；JSON 损坏或存储不可用时回退空库。 */
+function readPrompts() {
+try {
+const raw = typeof localStorage === "undefined" ? null : localStorage.getItem(PROMPTS_KEY);
+if (raw === null || raw === "") return {};
+const parsed = JSON.parse(raw);
+if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) return {};
+const prompts = {};
+for (const [name, content] of Object.entries(parsed)) {
+if (typeof name === "string" && typeof content === "string") prompts[name] = content;
+}
+return prompts;
+} catch {
+return {};
+}
+}
+
+/** 写回常用 prompt 库；存储不可用或超配额时返回 false。 */
+function writePrompts(prompts) {
+try {
+localStorage.setItem(PROMPTS_KEY, JSON.stringify(prompts));
+return true;
+} catch {
+return false;
+}
+}
+
+/** 校验 prompt 名称：非空、≤30 字符、不得与内置命令重名（大小写不敏感）。 */
+function validatePromptName(name) {
+const value = String(name ?? "").trim();
+if (value === "") return { ok: false, error: "名称不能为空；用法：/P add <名称> <内容>" };
+if (value.length > MAX_PROMPT_NAME_CHARS) {
+return { ok: false, error: `名称最长 ${MAX_PROMPT_NAME_CHARS} 个字符` };
+}
+if (BUILTIN_PROMPT_NAMES.has(value.toUpperCase())) {
+return { ok: false, error: `名称「${value}」与内置命令重名，请换一个` };
+}
+return { ok: true, name: value };
+}
+
+/** 从「add <名称> <内容…>」的剩余串里拆出名称与内容；名称取第一个空白分隔词，内容保留原空格。 */
+function splitPromptAddArgs(rest) {
+const source = String(rest ?? "");
+const space = source.search(/\s/);
+return {
+name: space === -1 ? source : source.slice(0, space),
+content: space === -1 ? "" : source.slice(space + 1).trim()
+};
+}
+
+/** 保存一条常用 prompt；同名覆盖并提示；空内容、超长、达上限均报错。 */
+function addPrompt(name, content) {
+const checked = validatePromptName(name);
+if (!checked.ok) return { kind: "error", text: checked.error };
+if (content === "") return { kind: "error", text: "内容不能为空；用法：/P add <名称> <内容>" };
+if (content.length > MAX_PROMPT_CHARS) {
+return { kind: "error", text: `内容超过 ${MAX_PROMPT_CHARS} 字符上限，请精简后再保存` };
+}
+const prompts = readPrompts();
+const exists = Object.hasOwn(prompts, checked.name);
+if (!exists && Object.keys(prompts).length >= MAX_PROMPT_ENTRIES) {
+return { kind: "error", text: `已存 ${MAX_PROMPT_ENTRIES} 条 prompt 达上限，请先用 /P del 删除再保存` };
+}
+prompts[checked.name] = content;
+if (!writePrompts(prompts)) return { kind: "error", text: "保存失败：浏览器本地存储不可用或已满" };
+return { kind: "success", text: exists ? `已覆盖同名 prompt「${checked.name}」` : `已保存 prompt「${checked.name}」` };
+}
+
+/** 删除一条常用 prompt；未知名称报错。 */
+function delPrompt(name) {
+const checked = validatePromptName(name);
+if (!checked.ok) return { kind: "error", text: checked.error };
+const prompts = readPrompts();
+if (!Object.hasOwn(prompts, checked.name)) {
+return { kind: "error", text: `未找到 prompt「${checked.name}」；用 /P 查看已存条目` };
+}
+delete prompts[checked.name];
+if (!writePrompts(prompts)) return { kind: "error", text: "删除失败：浏览器本地存储不可用或已满" };
+return { kind: "success", text: `已删除 prompt「${checked.name}」` };
+}
+
+/** 把已保存内容作为普通用户消息发到当前会话，不改标题、不新建会话。send 由 apply 注入（sendPrompt 在其作用域内）。 */
+async function usePrompt(session, name, send) {
+const checked = validatePromptName(name);
+if (!checked.ok) return { kind: "error", text: checked.error };
+const content = readPrompts()[checked.name];
+if (content === undefined) {
+return { kind: "error", text: `未找到 prompt「${checked.name}」；用 /P 查看已存条目` };
+}
+await send?.(session.sessionId, content, undefined);
+return { kind: "success" };
+}
+
+/** /P 分发：add 保存、del 删除、其余按名称发送；空参弹选择框。 */
+async function promptCommandSubmit(key, session, args, send) {
+const text = String(args ?? "").trim();
+if (text === "") {
+const name = await choosePrompt();
+if (name === undefined) return { kind: "success" };
+return await usePrompt(session, name, send);
+}
+const space = text.search(/\s/);
+const verb = (space === -1 ? text : text.slice(0, space)).toLowerCase();
+const rest = space === -1 ? "" : text.slice(space + 1).trim();
+if (verb === "add") {
+const { name, content } = splitPromptAddArgs(rest);
+return addPrompt(name, content);
+}
+if (verb === "del") return delPrompt(rest);
+return usePrompt(session, text, send);
+}
+
+/** 弹出常用 prompt 选择框：点「发送」即发送，点「删除」移除条目；取消或关闭返回 undefined。 */
+function choosePrompt() {
+return new Promise((resolve) => {
+if (typeof document === "undefined" || typeof document.createElement !== "function" || !document.body) {
+resolve(undefined);
+return;
+}
+const dialog = document.createElement("dialog");
+dialog.className = "dsh-workflow-shortcuts-prompt-picker";
+const title = document.createElement("h2");
+title.textContent = "选择常用 prompt";
+dialog.appendChild(title);
+const list = document.createElement("div");
+let settled = false;
+const finish = (value) => {
+if (settled) return;
+settled = true;
+if (typeof dialog.close === "function") dialog.close();
+if (typeof dialog.remove === "function") dialog.remove();
+resolve(value);
+};
+const render = () => {
+while (list.children.length > 0) list.children[0].remove();
+const names = Object.keys(readPrompts());
+if (names.length === 0) {
+const empty = document.createElement("p");
+empty.textContent = "还没有保存的 prompt；用 /P add <名称> <内容> 添加。";
+list.appendChild(empty);
+return;
+}
+for (const name of names) {
+const row = document.createElement("div");
+const send = document.createElement("button");
+send.type = "button";
+send.textContent = `发送：${name}`;
+send.addEventListener("click", () => finish(name));
+const remove = document.createElement("button");
+remove.type = "button";
+remove.textContent = `删除：${name}`;
+remove.addEventListener("click", () => {
+const prompts = readPrompts();
+delete prompts[name];
+if (writePrompts(prompts)) {
+render();
+if (Object.keys(readPrompts()).length === 0) finish(undefined);
+}
+});
+row.appendChild(send);
+row.appendChild(remove);
+list.appendChild(row);
+}
+};
+render();
+dialog.appendChild(list);
+const cancel = document.createElement("button");
+cancel.type = "button";
+cancel.textContent = "取消";
+cancel.addEventListener("click", () => finish(undefined));
+dialog.appendChild(cancel);
+dialog.addEventListener("cancel", (event) => {
+event?.preventDefault?.();
+finish(undefined);
+});
+dialog.addEventListener("close", () => {
+if (!settled) {
+settled = true;
+resolve(undefined);
+}
+});
+document.body.appendChild(dialog);
+if (typeof dialog.showModal === "function") dialog.showModal();
+});
+}
+
+/** /P 的 claim：不支持附件（仿 /end），内容作为普通用户消息发到当前会话，不改标题。send 由 apply 注入。 */
+function promptClaim(session, send) {
+return {
+name: "P",
+token: "/P ",
+hint: "[add <名称> <内容> | del <名称> | <名称>]",
+submit: (args) => promptCommandSubmit("P", session, args, send)
+};
 }
 
 /** 统一斜杠路径，便于比较工作区目录。 */
@@ -997,6 +1200,24 @@ matchSpace: (session, token) => token.toLowerCase() === "/end" ? { claim: endCla
 matchEnter: async (session, line) => line.trim().toLowerCase() === "/end" ? { claim: endClaim(session) } : undefined,
 onPick: (pick) => pick.candidate.name === "end" ? { claim: endClaim(pick.session) } : undefined
 }), "workflow-shortcuts: /end source");
+
+// 独立的 `/P` 输入源：常用 prompt 库（浏览器 localStorage），与其它源互不影响。
+ctx.effect(() => inputTriggers.registerSource({
+trigger: "/",
+name: "dsh-workflow-shortcuts-prompts",
+order: 31,
+showGroupTitle: false,
+candidates: async (session) => {
+if (sessions.subagentAddress(session.sessionId) !== undefined) return [];
+return [{ name: "P", label: "/P", description: "常用 prompt：保存与一键发送" }];
+},
+matchSpace: (session, token) => token.toLowerCase() === "/p" ? { claim: promptClaim(session, sendPrompt) } : undefined,
+matchEnter: async (session, line) => {
+const token = line.trim().split(/\s/)[0] ?? "";
+return token.toLowerCase() === "/p" ? { claim: promptClaim(session, sendPrompt) } : undefined;
+},
+onPick: (pick) => pick.candidate.name === "P" ? { claim: promptClaim(pick.session) } : undefined
+}), "workflow-shortcuts: /P source");
 }
 
 exports.apply = apply;

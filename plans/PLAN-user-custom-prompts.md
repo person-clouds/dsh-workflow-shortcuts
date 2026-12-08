@@ -1,7 +1,7 @@
 ---
-implementation_status: not_started
+implementation_status: done
 created_at: 2026-12-08 14:02:57
-updated_at: 2026-12-08 14:02:57
+updated_at: 2026-12-08 14:45:00
 ---
 
 # PLAN：用户自定义常用 prompt（/P 命令）
@@ -50,3 +50,4 @@ updated_at: 2026-12-08 14:02:57
 ## 改动记录
 
 - 2026-12-08 14:02:57：创建计划；形态（独立 /P 命令）与存储（localStorage）已经用户确认。
+- 2026-12-08 14:45:00：实现完成——`client.js` 新增常量/读写/校验/分发/弹框/独立输入源；`tests/client.test.mjs` 补 13 用例，`npm test` 98/98；README、README.en、SPEC、STATUS 同步；`implementation_status` 按门禁枚举置 `done`。

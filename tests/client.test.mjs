@@ -83,10 +83,11 @@ const IMAGE = { type: 'image', mediaType: 'image/png', data: 'iVBORw0KGgo=', nam
 const FILE = { type: 'file', receiptId: 'receipt-1' }
 
 function createHarness(options = {}) {
+  options.localStorage ??= {}
   const calls = { prompts: [], renames: [], creates: [], opened: [], reads: [], dialogs: [], archives: [] }
   const entries = options.entries ?? []
   const sessions = {
-    subagentAddress: () => undefined,
+    subagentAddress: () => (options.subagent !== undefined ? 'sa:s1' : undefined),
     list: {
       getSnapshot: () => ({ byId: { s1: { cwd: '/repo', blank: options.blank ?? true } } })
     },
@@ -149,7 +150,13 @@ function createHarness(options = {}) {
   }
   const localStorage = {
     getItem(key) {
+      if (options.localStorageGetItemError !== undefined) throw options.localStorageGetItemError
       return Object.hasOwn(options.localStorage ?? {}, key) ? options.localStorage[key] : null
+    },
+    setItem(key, value) {
+      if (options.localStorageSetItemError !== undefined) throw options.localStorageSetItemError
+      options.localStorage ??= {}
+      options.localStorage[key] = value
     }
   }
   const document = {
@@ -188,9 +195,11 @@ function createHarness(options = {}) {
   // /D、/G 源与 /end 源是两个独立输入源，测试分别取用。
   const source = sources.find((value) => value.name === 'workflow-shortcuts')
   const okSource = sources.find((value) => value.name === 'dsh-workflow-shortcuts-end')
+  const pSource = sources.find((value) => value.name === 'dsh-workflow-shortcuts-prompts')
   assert.ok(source, '应注册 /D、/G 输入源')
   assert.ok(okSource, '应注册 /end 输入源')
-  return { source, okSource, sources, calls, window }
+  assert.ok(pSource, '应注册 /P 输入源')
+  return { source, okSource, pSource, sources, calls, storage: options.localStorage ?? {}, window }
 }
 
 function clickPlan(dialog, index) {
@@ -1097,4 +1106,201 @@ test('/C：普通会话与 D：、G： 标题不受只读检查影响', async ()
     assert.equal(result.kind, 'success')
     assert.equal(calls.renames.length, 1)
   }
+})
+
+// ---------- /P 常用 prompt 库 ----------
+
+const PROMPTS_KEY = 'dsh-workflow-shortcuts.prompts'
+
+function promptRows(dialog) {
+  return dialog.children[1].children
+}
+
+function clickPromptSend(dialog, index) {
+  promptRows(dialog)[index].children[0].listeners.click[0]()
+}
+
+function clickPromptDelete(dialog, index) {
+  promptRows(dialog)[index].children[1].listeners.click[0]()
+}
+
+function storedPrompts(harness) {
+  return JSON.parse(harness.storage[PROMPTS_KEY] ?? '{}')
+}
+
+test('/P：注册独立输入源，claim 不支持附件，matchSpace/matchEnter 只认 /P', async () => {
+  const { pSource } = createHarness()
+  assert.equal(pSource.order, 31)
+  const rows = await pSource.candidates({ sessionId: 's1' }, { query: '', signal: { aborted: false } })
+  assert.equal(rows.length, 1)
+  assert.equal(rows[0].name, 'P')
+  assert.equal(rows[0].label, '/P')
+  const space = pSource.matchSpace({ sessionId: 's1' }, '/P')
+  assert.equal(space.claim.token, '/P ')
+  assert.equal(space.claim.attachments, undefined)
+  assert.equal(pSource.matchSpace({ sessionId: 's1' }, '/PD'), undefined)
+  assert.equal(pSource.matchSpace({ sessionId: 's1' }, '/p 代码审查'), undefined)
+  const enter = await pSource.matchEnter({ sessionId: 's1' }, '/P add 代码审查 先跑测试')
+  assert.equal(enter.claim.token, '/P ')
+  assert.equal(await pSource.matchEnter({ sessionId: 's1' }, '/D 任务'), undefined)
+})
+
+test('/P：add 保存后可从 localStorage 读回', async () => {
+  const { pSource, calls, storage } = createHarness()
+  const result = await pSource.matchSpace({ sessionId: 's1' }, '/P').claim.submit('add 代码审查 请先跑 npm test 再改代码', {}, [])
+  assert.equal(result.kind, 'success')
+  assert.match(result.text, /已保存 prompt「代码审查」/)
+  assert.deepEqual(storedPrompts({ storage }), { 代码审查: '请先跑 npm test 再改代码' })
+  assert.equal(calls.prompts.length, 0)
+  assert.equal(calls.renames.length, 0)
+})
+
+test('/P：同名覆盖并提示，内容更新', async () => {
+  const { pSource, storage } = createHarness({
+    localStorage: { [PROMPTS_KEY]: JSON.stringify({ 代码审查: '旧内容' }) }
+  })
+  const result = await pSource.matchSpace({ sessionId: 's1' }, '/P').claim.submit('add 代码审查 新内容', {}, [])
+  assert.equal(result.kind, 'success')
+  assert.match(result.text, /已覆盖同名 prompt「代码审查」/)
+  assert.deepEqual(storedPrompts({ storage }), { 代码审查: '新内容' })
+})
+
+test('/P：del 删除已存条目', async () => {
+  const { pSource, storage } = createHarness({
+    localStorage: { [PROMPTS_KEY]: JSON.stringify({ 代码审查: '内容' }) }
+  })
+  const result = await pSource.matchSpace({ sessionId: 's1' }, '/P').claim.submit('del 代码审查', {}, [])
+  assert.equal(result.kind, 'success')
+  assert.deepEqual(storedPrompts({ storage }), {})
+})
+
+test('/P：空内容、空名称、名称超长、内置命令名均报错', async () => {
+  const { pSource } = createHarness()
+  const claim = pSource.matchSpace({ sessionId: 's1' }, '/P').claim
+  for (const args of ['add 空内容', 'add ', 'del', 'add d 内容', 'add P 内容', 'add end 内容', 'add vP 内容']) {
+    const result = await claim.submit(args, {}, [])
+    assert.equal(result.kind, 'error', args)
+  }
+  const longName = 'a'.repeat(31)
+  const longResult = await claim.submit(`add ${longName} 内容`, {}, [])
+  assert.equal(longResult.kind, 'error')
+  assert.match(longResult.text, /名称最长 30 个字符/)
+})
+
+test('/P：内容超 4000 字符报错；50 条达上限报错，覆盖不占上限', async () => {
+  const { pSource } = createHarness()
+  const claim = pSource.matchSpace({ sessionId: 's1' }, '/P').claim
+  const longContent = 'x'.repeat(4001)
+  const longResult = await claim.submit(`add 超长 ${longContent}`, {}, [])
+  assert.equal(longResult.kind, 'error')
+  assert.match(longResult.text, /超过 4000 字符上限/)
+  const full = {}
+  for (let i = 0; i < 50; i += 1) full[`名称${i}`] = '内容'
+  const { pSource: capped, storage } = createHarness({ localStorage: { [PROMPTS_KEY]: JSON.stringify(full) } })
+  const cappedClaim = capped.matchSpace({ sessionId: 's1' }, '/P').claim
+  const overResult = await cappedClaim.submit('add 新名字 内容', {}, [])
+  assert.equal(overResult.kind, 'error')
+  assert.match(overResult.text, /已存 50 条 prompt 达上限/)
+  const overwrite = await cappedClaim.submit('add 名称0 覆盖内容', {}, [])
+  assert.equal(overwrite.kind, 'success')
+  assert.deepEqual(storedPrompts({ storage }), { ...full, 名称0: '覆盖内容' })
+})
+
+test('/P：名称发送内容且不改标题、不新建会话', async () => {
+  const { pSource, calls } = createHarness({
+    localStorage: { [PROMPTS_KEY]: JSON.stringify({ 代码审查: '请先跑 npm test 再改代码' }) }
+  })
+  const result = await pSource.matchSpace({ sessionId: 's1' }, '/P').claim.submit('代码审查', {}, [])
+  assert.equal(result.kind, 'success')
+  assert.equal(calls.prompts.length, 1)
+  assert.equal(calls.prompts[0].id, 's1')
+  assert.equal(calls.prompts[0].content[0].text, '请先跑 npm test 再改代码')
+  assert.equal(calls.renames.length, 0)
+  assert.equal(calls.creates.length, 0)
+  assert.equal(calls.opened.length, 0)
+})
+
+test('/P：未知名称报错', async () => {
+  const { pSource, calls } = createHarness()
+  const result = await pSource.matchSpace({ sessionId: 's1' }, '/P').claim.submit('没有这个', {}, [])
+  assert.equal(result.kind, 'error')
+  assert.match(result.text, /未找到 prompt「没有这个」/)
+  assert.equal(calls.prompts.length, 0)
+})
+
+test('/P 空参：弹框点选即发送保存内容', async () => {
+  const { pSource, calls } = createHarness({
+    localStorage: { [PROMPTS_KEY]: JSON.stringify({ 代码审查: '先跑 npm test' }) },
+    onDialog(dialog) {
+      assert.equal(promptRows(dialog).length, 1)
+      assert.equal(promptRows(dialog)[0].children[0].textContent, '发送：代码审查')
+      clickPromptSend(dialog, 0)
+    }
+  })
+  const result = await pSource.matchSpace({ sessionId: 's1' }, '/P').claim.submit('', {}, [])
+  assert.equal(result.kind, 'success')
+  assert.equal(calls.prompts.length, 1)
+  assert.equal(calls.prompts[0].content[0].text, '先跑 npm test')
+  assert.equal(calls.renames.length, 0)
+})
+
+test('/P 空参：弹框删除条目后列表刷新，取消不发提示词', async () => {
+  let dialog
+  const { pSource, calls, storage } = createHarness({
+    localStorage: { [PROMPTS_KEY]: JSON.stringify({ a: '内容甲', b: '内容乙' }) },
+    onDialog(d) { dialog = d }
+  })
+  const pending = pSource.matchSpace({ sessionId: 's1' }, '/P').claim.submit('', {}, [])
+  const rows = promptRows(dialog)
+  assert.equal(rows.length, 2)
+  clickPromptDelete(dialog, 0)
+  assert.deepEqual(storedPrompts({ storage }), { b: '内容乙' })
+  assert.equal(promptRows(dialog).length, 1)
+  dialog.children[2].listeners.click[0]()
+  const result = await pending
+  assert.equal(result.kind, 'success')
+  assert.equal(calls.prompts.length, 0)
+})
+
+test('/P 空参：弹框取消不发提示词', async () => {
+  const { pSource, calls } = createHarness({
+    localStorage: { [PROMPTS_KEY]: JSON.stringify({ a: '内容甲' }) },
+    onDialog(dialog) { dialog.children[2].listeners.click[0]() }
+  })
+  const result = await pSource.matchSpace({ sessionId: 's1' }, '/P').claim.submit('', {}, [])
+  assert.equal(result.kind, 'success')
+  assert.equal(calls.prompts.length, 0)
+})
+
+test('/P：JSON 损坏回退空库，弹框提示空库，add 可重新写入', async () => {
+  const { pSource, calls, storage } = createHarness({
+    localStorage: { [PROMPTS_KEY]: '不是 JSON{{' },
+    onDialog(dialog) {
+      assert.match(promptRows(dialog)[0].textContent, /还没有保存的 prompt/)
+      dialog.children[2].listeners.click[0]()
+    }
+  })
+  const empty = await pSource.matchSpace({ sessionId: 's1' }, '/P').claim.submit('', {}, [])
+  assert.equal(empty.kind, 'success')
+  assert.equal(calls.prompts.length, 0)
+  const add = await pSource.matchSpace({ sessionId: 's1' }, '/P').claim.submit('add 新名字 内容', {}, [])
+  assert.equal(add.kind, 'success')
+  assert.deepEqual(storedPrompts({ storage }), { 新名字: '内容' })
+})
+
+test('/P：localStorage 读取抛错回退空库；写入抛错报保存失败', async () => {
+  const { pSource, storage } = createHarness({ localStorageGetItemError: new Error('denied') })
+  const use = await pSource.matchSpace({ sessionId: 's1' }, '/P').claim.submit('已有名字', {}, [])
+  assert.equal(use.kind, 'error')
+  assert.match(use.text, /未找到 prompt「已有名字」/)
+  const { pSource: writeBroken } = createHarness({ localStorageSetItemError: new Error('quota') })
+  const add = await writeBroken.matchSpace({ sessionId: 's1' }, '/P').claim.submit('add 新名字 内容', {}, [])
+  assert.equal(add.kind, 'error')
+  assert.match(add.text, /保存失败/)
+})
+
+test('/P：子代理会话不提供候选', async () => {
+  const { pSource } = createHarness({ subagent: true })
+  const rows = await pSource.candidates({ sessionId: 's1' }, { query: '', signal: { aborted: false } })
+  assert.equal(rows.length, 0)
 })

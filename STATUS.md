@@ -2,9 +2,16 @@
 
 - 更新时间：2026-12-08
 - 版本：`0.5.1`（命令输入支持附件；`0.5.0` 已发布——`npm publish` 0.5.0 报 E409 版本冲突确认，`npm view` 传播延迟；`0.5.1` 为说明修正版）
-- 一句话：DSH Web 工作流快捷命令 `/D` 讨论并落成计划文档，`/G` 按计划文档或输入文字新建会话处理，`/C` 在当前会话查问题并直接处理，`/V` 核验改动（空白会话就地只读核验，非空会话派子会话核验），`/VP` 审计划文档，`/end` 归档当前会话。
+- 一句话：DSH Web 工作流快捷命令 `/D` 讨论并落成计划文档，`/G` 按计划文档或输入文字新建会话处理，`/C` 在当前会话查问题并直接处理，`/V` 核验改动（空白会话就地只读核验，非空会话派子会话核验），`/VP` 审计划文档，`/end` 归档当前会话，`/P` 保存与一键发送常用 prompt。
 - 公开仓库：<https://github.com/person-clouds/dsh-workflow-shortcuts>
 - 发布入口：[PUBLISHING.md](PUBLISHING.md)、[market 条目](market/person-clouds__dsh-workflow-shortcuts.yml)
+
+## 2026-12-08：/P 常用 prompt（localStorage，独立 /P 命令）
+
+- [x] `client.js`：新增独立 `/P` 输入源 `dsh-workflow-shortcuts-prompts`（仿 `/end`，order 31，子代理会话 candidates 返回空，不支持附件）；`readPrompts`/`writePrompts`（键 `dsh-workflow-shortcuts.prompts`，JSON 损坏或存储不可用回退空库，写失败返回 false）、`validatePromptName`（非空、≤30 字符、不得与 `D`/`G`/`C`/`V`/`VP`/`P`/`end` 重名，大小写不敏感）、`addPrompt`（上限 50 条、单条 4000 字符，同名覆盖并提示）、`delPrompt`、`usePrompt`（复用 `sendPrompt(sessionId, content, undefined)`，不改标题、不新建会话）、`promptCommandSubmit`（add/del/名称分发，空参弹框）、`choosePrompt` 弹框（全部 `textContent`，发送/删除/取消）。
+- [x] `tests/client.test.mjs`：新增 13 个用例（add 保存、del、同名覆盖、空内容、名称超长、内置命令重名、内容超长、50 条上限、use 不改标题、未知名称、空参弹框发送/删除/取消、JSON 损坏回退、localStorage 读写抛错、子代理无候选）；`npm test` 98/98 通过。
+- [x] 同步 `README.md`、`README.en.md`、`SPEC.md`、本文件；计划 [plans/PLAN-user-custom-prompts.md](plans/PLAN-user-custom-prompts.md) 已实现。
+- [ ] 待验证：重启 `dsh web` 后命令面板出现 `/P`，`/P add` 后 `/P <名称>` 发送内容，空参弹框点选发送与删除（浏览器真实交互）。
 
 ## 2026-12-08：GitHub/npm/插件市场说明统一为当前功能集
 
@@ -247,3 +254,7 @@
 | 2026-11-22 | `npm test`（/V 核验层） | 53/53 通过；覆盖 `/V` 新会话/标题/快照提取/空参/附件拒绝/附加要求拼接 |
 | 2026-11-22 | `npm test`（0.4.0 `/VP` 与内置技能） | 63/63 通过；覆盖 `/VP` 显式路径/空参单选/多选/取消/无候选/非计划路径/标题/只带路径不粘贴正文/快照文本替换、技能解析与注册、注册抛错不阻塞、打包内容、D 提示词四条 |
 | 2026-11-22 | `./scripts/check.sh --repo dsh-workflow-shortcuts` | 通过；4 篇文档，0 警告 |
+| 2026-12-08 | `npm test`（/P 常用 prompt） | 98/98 通过；覆盖 add/del/覆盖/名称与内容校验/上限/use 不改标题/空参弹框/JSON 损坏回退/localStorage 读写抛错/子代理无候选 |
+| 2026-12-08 | `client.js` `vm.Script` 解析 | 通过 |
+| 2026-12-08 | `npm pack --dry-run` | 通过；`client.js` 与 `tests/` 均在打包内容 |
+| 2026-12-08 | `./scripts/check.sh --repo dsh-workflow-shortcuts` | 通过 |

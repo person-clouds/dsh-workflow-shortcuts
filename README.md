@@ -7,7 +7,7 @@ status: current
 
 # dsh-workflow-shortcuts
 
-DSH Web 工作流快捷命令：`/D` 讨论并落计划，`/G` 按计划或文字新建会话，`/C` 在当前会话查问题并直接处理，`/V` 核验改动（空白会话就地只读核验，非空会话派只读子会话核验），`/VP` 审计划文档，`/end` 归档当前会话（归档前清掉标题的 TODO 前缀）。核验会话只读，但计划文档（`plans/` 目录下 `.md` 或 `PLAN-*.md`）可就地修订；`/V`、`/VP` 的只读与预算硬拦必须配套安装 `@fenghoer/dsh-context-guard` ≥ `0.5.0`；只装 shortcuts 只有提示词约束、没有真正硬拦；非空会话派出的子会话没有 `V：` 标题，同样只有提示词约束。
+DSH Web 工作流快捷命令：`/D` 讨论并落计划，`/G` 按计划或文字新建会话，`/C` 在当前会话查问题并直接处理，`/V` 核验改动（空白会话就地只读核验，非空会话派只读子会话核验），`/VP` 审计划文档，`/end` 归档当前会话（归档前清掉标题的 TODO 前缀），`/P` 常用 prompt（保存与一键发送）。核验会话只读，但计划文档（`plans/` 目录下 `.md` 或 `PLAN-*.md`）可就地修订；`/V`、`/VP` 的只读与预算硬拦必须配套安装 `@fenghoer/dsh-context-guard` ≥ `0.5.0`；只装 shortcuts 只有提示词约束、没有真正硬拦；非空会话派出的子会话没有 `V：` 标题，同样只有提示词约束。
 
 ## 先说最要紧的
 
@@ -18,6 +18,7 @@ DSH Web 工作流快捷命令：`/D` 讨论并落计划，`/G` 按计划或文�
 - `/VP [计划路径 | 核验重点]`：空白会话就地改名为 `V：计划：…` 并审计划的目标、事实、可执行性、验收、反例与安全（发现问题可就地修订计划）；会话已有内容时不改名、不新建，主 Agent 开只读计划核验子会话再汇总。留空时从最近消息里找计划让你选；图片与文件附件规则同 `/V`。
 - 两个核验技能都不自动触发：只有 `/V`、`/VP` 或你明确要求核验时才进入；提交前自检（测试、门禁、入口回放）由实施会话自己做。
 - `/end`：先把当前会话标题的 `TODO` 前缀清掉（清不掉也继续），再把会话归档到工作区的会话归档列表（可取消归档），不是结束或删除会话。
+- `/P [add <名称> <内容> | del <名称> | <名称>]`：常用 prompt 库，存在浏览器 localStorage（键 `dsh-workflow-shortcuts.prompts`，名称→内容 JSON，上限 50 条、单条 4000 字符）；`/P add <名称> <内容>` 保存（同名覆盖并提示），`/P del <名称>` 删除，`/P <名称>` 把保存内容作为普通用户消息发到当前会话（不改标题、不新建会话）；留空弹选择框，点选即发送，每条附「删除」按钮与「取消」；名称非空、≤30 字符、不得与内置命令（`D`/`G`/`C`/`V`/`VP`/`P`/`end`，大小写不敏感）重名；JSON 损坏或存储不可用回退空库；子代理会话不显示 `/P` 候选；不支持附件。
 - 助手回复带「需要你执行」小节时，Host 自动把会话标题标成 `TODO：<原标题>`；之后收到普通回复（不含标记与小节）时自动去掉该前缀，方便回头找没处理完的会话。
 - 只对 DSH Web 客户端生效；终端/API 仍用普通提示词。
 
@@ -36,6 +37,8 @@ dsh plugin --profile web add dsh-workflow-shortcuts
 /V 核验 guard 改动 快照：abc1234
 /VP /home/zh/www/personalCloud/plans/doc/PLAN-foo.md
 /end
+/P add 代码审查 先跑 npm test 再改代码
+/P 代码审查
 ```
 
 安装脚本、GitHub Release tarball、本地 link 三种方式见 [`PUBLISHING.md`](/home/zh/www/dsh-workflow-shortcuts/PUBLISHING.md)。
@@ -56,6 +59,7 @@ dsh plugin --profile web add dsh-workflow-shortcuts
 10. **内置技能**：随包携带 `skills/change-verify/SKILL.md`（从 agent-skills 迁入，唯一源）与 `skills/plan-verify/SKILL.md`；Host 启动时由 `lib/bundled-skills.js` 解析 frontmatter，经 `ctx.inject(['skills'])` 以 `source: 'bundled'`、`provider: 'dsh-workflow-shortcuts'` 注册。无 skills 服务或单个技能缺失时静默跳过，不阻塞插件启动；`package.json` 的 `files` 已含 `skills`。
 11. **附件**：`/D`、`/C` 原样转发输入框里的全部附件（图片按字节、文件按当前会话上传回执）；`/G` 只保留图片并随新会话首条提示词发送，出现文件附件时统一报错且不创建会话；`/V`、`/VP` 只在空白会话保留图片，非空会话带图片会报错并提示新开空白会话，文件附件始终报错——DSH 的文件回执按接收会话解析，跨会话无效，报错会提示改用 `/D`、`/C`。附件与文本按原生 composer 顺序组成消息（附件在前、文本在后），不改会话标题、提示词正文、计划解析与工作区逻辑；`/end` 不支持附件。
 12. **`/C` 问题处理**：当前会话改名 `C：<摘要>`（空参 `C：查问题`）并发送 4 条提示词：先查证再下结论并核对收到的信息、小问题直接修、生产/共享环境只读诊断且高影响操作需授权、不写 `PLAN-*.md` 并报告验证方式；需要先出方案时交回 `/D`。只读与授权是提示词约束，不是硬拦；`V：`、`TODO：V：` 标题的只读核验会话会直接拒绝 `/C`，避免改名绕过 `context-guard` 只读硬拦。
+13. **`/P` 常用 prompt 库**：`/P add <名称> <内容>` 保存、`/P del <名称>` 删除、`/P <名称>` 把保存内容作为普通用户消息发到当前会话（不改标题、不新建会话），留空弹选择框（点选即发送，每条附删除按钮）；存浏览器 localStorage 键 `dsh-workflow-shortcuts.prompts`（名称→内容 JSON），上限 50 条、单条 4000 字符；名称非空、≤30 字符、不得与内置命令（`D`/`G`/`C`/`V`/`VP`/`P`/`end`，大小写不敏感）重名；同名覆盖并提示；JSON 损坏或存储不可用回退空库；子代理会话不显示候选；不支持附件。
 
 ## 配置
 
@@ -86,7 +90,7 @@ dsh plugin --profile web add dsh-workflow-shortcuts
 - **必须配套安装**：空白会话 `/V`、`/VP` 的只读与预算硬拦依赖 `@fenghoer/dsh-context-guard` ≥ `0.5.0`，按标题 `V：`/`TODO：V：` 生效；核验态只读但放行计划文档（`plans/` 目录下 `.md` 或 `PLAN-*.md`），其余写目标仍拦截。只装 shortcuts 时只有提示词约束，没有真正的只读与预算硬拦；只装 guard 时没有 `/V`、`/VP` 入口（手动把会话标题改成 `V：` 同样启用）。非空会话派出的核验子会话没有 `V：` 标题，只读与预算都只靠提示词约束。
 - `/VP` 只审计划文本与它引用的事实，不执行计划里的验收命令，发现不了实现期才暴露的运行时缺陷；同一计划可反复审，重复审查会消耗核验预算。
 - 技能同名优先级：项目 `.dsh/skills`（rank 100）> 插件运行时注册（250）> 用户 `~/.dsh/skills`（400），插件版会覆盖用户目录旧副本。运行时注册是启动快照，改 `SKILL.md` 后需重启 `dsh web` 才生效（与文件系统技能热更新不同）。
-- 不读取凭据、不访问网络资源、不注入 HTML。
+- 不读取凭据、不访问网络资源、不注入 HTML；`/P` 的常用 prompt 只存浏览器 localStorage（键 `dsh-workflow-shortcuts.prompts`），不跨设备同步，浏览器清站点数据即清空。
 - 会话依赖 DSH Client 的 `inputTriggers`、`sessions`、`workspaces`、`uiWorkspace`、`remote.workspaceFiles` 服务；DSH 升级后接口变化需要同步适配。
 
 ## 去哪看
