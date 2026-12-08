@@ -1,7 +1,7 @@
 # 发布到 DSH 插件市场
 
-> 状态：**`0.5.0` 待发布（`npm publish` 需用户 2FA）；上一版 `0.4.0` 已发布。**
-> 包名：`dsh-workflow-shortcuts`（npm 已发布版 `0.4.0`，本轮待发 `0.5.0`）
+> 状态：**`0.5.1` 已发布 npm；GitHub Release v0.5.1 待创建（本机 gh 未认证，命令见 STATUS.md）。`0.5.0` 已发布（npm 与 GitHub Release）。**
+> 包名：`dsh-workflow-shortcuts`（npm 已发布至 `0.5.1`）
 > 公开仓库：<https://github.com/person-clouds/dsh-workflow-shortcuts>
 > 市场条目：`market/person-clouds__dsh-workflow-shortcuts.yml`
 
@@ -48,7 +48,7 @@ dsh plugin --profile web add dsh-workflow-shortcuts
 
 ## 四、创建 GitHub Release
 
-- tag：`v0.4.0`（发布时创建；历史：`v0.2.0`/`v0.3.0`/`v0.3.1` 已发布；`0.2.1` 曾因 npm 暂存未批准放弃）
+- tag：`v0.5.1`（发布时创建；历史：`v0.2.0`/`v0.3.0`/`v0.3.1`/`v0.4.0`/`v0.5.0` 已发布；`0.2.1` 曾因 npm 暂存未批准放弃）
 - 上传 tarball 时把文件改名为无版本号的 `dsh-workflow-shortcuts.tgz`
 - Release 资源名保持无版本号，避免 `releases/latest/download/` 链接在下一版后 404
 

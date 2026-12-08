@@ -1,7 +1,7 @@
 # STATUS — dsh-workflow-shortcuts
 
 - 更新时间：2026-12-08
-- 版本：`0.5.0`（命令输入支持附件；发布状态待验证——提交信息称 npm 与 GitHub Release v0.5.0 已发布，`npm view` 暂未显示 0.5.0，按 staged publishing 传播延迟理解）
+- 版本：`0.5.1`（命令输入支持附件；`0.5.0` 已发布——`npm publish` 0.5.0 报 E409 版本冲突确认，`npm view` 传播延迟；`0.5.1` 为说明修正版）
 - 一句话：DSH Web 工作流快捷命令 `/D` 讨论并落成计划文档，`/G` 按计划文档或输入文字新建会话处理，`/C` 在当前会话查问题并直接处理，`/V` 核验改动（空白会话就地只读核验，非空会话派子会话核验），`/VP` 审计划文档，`/end` 归档当前会话。
 - 公开仓库：<https://github.com/person-clouds/dsh-workflow-shortcuts>
 - 发布入口：[PUBLISHING.md](PUBLISHING.md)、[market 条目](market/person-clouds__dsh-workflow-shortcuts.yml)
@@ -10,7 +10,7 @@
 
 - [x] `package.json` description 与 market yml 中英文统一为同一句定位并补上缺失的 `/C`（此前两者均缺 `/C`；npm 已发布的 0.4.0 description 仍是含 `/ok` 的旧文案）；README.md 与 README.en.md 首句已核对，覆盖全部六命令，无需改动。
 - [x] `/P` 常用 prompt 尚在计划（[plans/PLAN-user-custom-prompts.md](plans/PLAN-user-custom-prompts.md)），未实现不进发布文案。
-- [ ] npm 页面 description 随下次发布生效；若 0.5.0 确认已发布，需发新版（0.5.1/`0.6.0`）才能更新，由用户 2FA 执行。
+- [x] npm 页面 description：`npm publish` 0.5.0 报 E409 版本冲突，确认 0.5.0 已发布（E409 亦证明 auth/2FA 可用）；升 `0.5.1` 发布说明修正版，npm 页面 description 与 GitHub README 即刻生效。
 
 ## 2026-12-08：核验态放开「改计划」（配套 dsh-context-guard 同日改动）
 
