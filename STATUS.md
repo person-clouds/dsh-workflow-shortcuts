@@ -268,3 +268,4 @@
 | 2026-12-08 | `client.js` `vm.Script` 解析 | 通过 |
 | 2026-12-08 | `npm pack --dry-run` | 通过；`client.js` 与 `tests/` 均在打包内容 |
 | 2026-12-08 | `./scripts/check.sh --repo dsh-workflow-shortcuts` | 通过 |
+| 2026-12-08 | `skills/plan-verify/SKILL.md` 事实核验补两条（核验到实现本体不凭二手概括；否定式结论必查代码本体） | 文档改动，无需 npm test；教训来源：guard post-tool hook 误判事件 |
