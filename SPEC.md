@@ -21,7 +21,7 @@ status: current
 - `/G <计划文档路径 | 任务描述>`：在当前工作区新建会话处理；留空时从最近消息自动查找计划文档；附件只接受图片并随新会话首条提示词发送，出现文件附件时报错且不创建会话；
 - `/V [改动说明 | 快照 sha]`：空白会话（`summary.blank === true`）就地改名 `V：<摘要>` 并发送只读核验提示词；已有内容的会话不改名、不新建，向主 Agent 发送子会话派单提示词（`subagent` + `description: V：核验改动`），由子会话只读核验并把结论与问题清单汇总回主会话；提示词只保留角色、只读红线（计划文档可修订）、`快照：<sha>`、核验范围与报告格式，不复述 `change-verify` 技能步骤；轮次预算由 `dsh-context-guard` 核验态强制；含 `快照：<sha>` 供 `context-guard` 派单去重；非空会话带图片或文件时报错并提示新开空白会话，空白会话可随首条提示词发送图片；标题已是 `V：`/`TODO：V：` 时拒绝嵌套核验；
 - `/VP [计划文档路径 | 核验重点]`：空白会话就地改名 `V：计划：<计划标题>` 并发送只读计划核验提示词；已有内容的会话不改名、不新建，向主 Agent 发送子会话派单提示词（`description: V：计划核验`）；显式参数必须命中计划路径，否则报用法错误；空参从当前会话最近 5 条用户/助手消息里找可读 `.md` 计划——1 个直接用、多个弹「选择要核验的计划文档」、取消不建会话、0 个报错；提示词只给角色、只读红线（计划文档可修订）、计划文件路径、核验重点与报告格式，不复述 `plan-verify` 技能步骤，也不粘贴计划正文或原消息摘录；提示词不写可参与去重的 `快照：<sha>` 键（输入里的快照文本替换为 `快照：<已省略>`），同一计划可反复审，不参与派单去重；附件与标题拦截规则同 `/V`；
-- 内置技能：随包提供 `skills/change-verify/SKILL.md`（从 agent-skills 迁入，唯一源）与 `skills/plan-verify/SKILL.md`，Host 启动时注册为 `source: 'bundled'`、`provider: 'dsh-workflow-shortcuts'`；
+- 内置技能：随包提供 `skills/change-verify/SKILL.md`（从 agent-skills 迁入，唯一源）、`skills/plan-verify/SKILL.md` 与 `skills/multi-ai-workflow/SKILL.md`，Host 启动时注册为 `source: 'bundled'`、`provider: 'dsh-workflow-shortcuts'`；
 - Host 监听 `session/event`：助手消息命中「需要你执行」隐藏标记或实质小节时，把当前会话标题改为 `TODO：<原标题>`（原标题以 `/D`、`/G` 等命令前缀开头时用 `TODO <原标题>`）；普通回复（不含标记与小节）自动去掉一个 `TODO` 前缀；子代理消息不触发，已带前缀的标题保持幂等；
 - `/end`：先 best-effort 清除当前会话标题的 `TODO` 前缀，再调用 Client 侧 `workspaces.archiveSession(sessionId, { stopActivity: true })` 把会话归档到工作区的会话归档列表（可取消归档）；不改会话内容，不是结束或删除会话；
 - `/P`：常用 prompt 库（纯 Client 侧 localStorage，不新增 Host API）：`/P add <名称> <内容>` 保存、`/P del <名称>` 删除（同名覆盖并提示）、`/P <名称>` 把保存内容作为普通用户消息发到当前会话（不改标题、不新建会话）、空参弹选择框（点选即发送，附删除按钮与取消）；存储键 `dsh-workflow-shortcuts.prompts`（名称→内容 JSON），上限 50 条、单条 4000 字符；名称非空、≤30 字符、不得与内置命令（`D`/`G`/`C`/`V`/`VP`/`P`/`end`，大小写不敏感）重名；JSON 损坏或存储不可用回退空库，写失败报错；子代理会话不提供 `/P` 候选；不支持附件；
@@ -56,7 +56,7 @@ status: current
 
 ## 技能
 
-- 随包文件：`skills/change-verify/SKILL.md`（实施核验，从 agent-skills 迁入，唯一源）、`skills/plan-verify/SKILL.md`（计划核验）；`package.json` 的 `files` 含 `skills`；
+- 随包文件：`skills/change-verify/SKILL.md`（实施核验，从 agent-skills 迁入，唯一源）、`skills/plan-verify/SKILL.md`（计划核验）、`skills/multi-ai-workflow/SKILL.md`（多 AI 闭环与卡住协议）；`package.json` 的 `files` 含 `skills`；
 - `lib/bundled-skills.js` 读取带 YAML frontmatter 的 `SKILL.md`，解析出 `name`、`description`、`whenToUse`、`content`、`path`；单个文件缺失、格式错误或 `name` 与目录名不一致时跳过，不抛错；
 - `index.js` 在 `ctx.inject(['skills'])` 就绪后逐个 `skills.register({ ...skill, source: 'bundled', provider: 'dsh-workflow-shortcuts' })`；无 skills 服务时静默跳过，单个技能注册抛错只告警，不阻塞插件启动与其它技能；
 - 同名优先级：项目 `.dsh/skills`（rank 100）> 插件运行时注册（250）> 用户 `~/.dsh/skills`（400）；插件版会覆盖用户目录旧副本；

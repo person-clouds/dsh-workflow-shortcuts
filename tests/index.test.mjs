@@ -426,10 +426,10 @@ test('内置技能：frontmatter 解析合法，缺失或格式错误返回 null
   assert.equal(crlf.name, 'demo')
 })
 
-test('内置技能：随包读取两个 SKILL.md，单目录缺失时返回空数组不抛错', async () => {
+test('内置技能：随包读取三个 SKILL.md，单目录缺失时返回空数组不抛错', async () => {
   const { loadBundledSkills, SKILLS_DIR } = await import('../lib/bundled-skills.js')
   const skills = loadBundledSkills()
-  assert.deepEqual(skills.map((skill) => skill.name), ['change-verify', 'plan-verify'])
+  assert.deepEqual(skills.map((skill) => skill.name), ['change-verify', 'plan-verify', 'multi-ai-workflow'])
   for (const skill of skills) {
     assert.ok(skill.description.length > 0)
     assert.ok(skill.content.length > 0)
@@ -439,7 +439,7 @@ test('内置技能：随包读取两个 SKILL.md，单目录缺失时返回空�
   assert.deepEqual(loadBundledSkills('/nonexistent-skills-dir'), [])
 })
 
-test('Host：skills 晚到时注册两个内置技能，包含 source 与 provider', () => {
+test('Host：skills 晚到时注册三个内置技能，包含 source 与 provider', () => {
   const { ctx, injections } = applyFixture()
   apply(ctx)
   assert.ok(injections.has('skills'))
@@ -464,14 +464,14 @@ test('Host：skills 晚到时注册两个内置技能，包含 source 与 provid
     }
   }
   injections.get('skills')(skillCtx)
-  assert.deepEqual(registered.map((skill) => skill.name), ['change-verify', 'plan-verify'])
+  assert.deepEqual(registered.map((skill) => skill.name), ['change-verify', 'plan-verify', 'multi-ai-workflow'])
   for (const skill of registered) {
     assert.equal(skill.source, 'bundled')
     assert.equal(skill.provider, 'dsh-workflow-shortcuts')
     assert.ok(skill.content.length > 0)
   }
-  assert.equal(disposers.length, 2)
-  assert.match(infos.join('\n'), /已注册 2 个内置技能/)
+  assert.equal(disposers.length, 3)
+  assert.match(infos.join('\n'), /已注册 3 个内置技能/)
 })
 
 test('Host：注册技能抛错时只告警，不阻塞其它技能与插件', () => {
@@ -490,12 +490,12 @@ test('Host：注册技能抛错时只告警，不阻塞其它技能与插件', (
     }
   }
   injections.get('skills')(skillCtx)
-  assert.deepEqual(registered, ['plan-verify'])
+  assert.deepEqual(registered, ['plan-verify', 'multi-ai-workflow'])
   assert.equal(warnings.length, 1)
   assert.equal(warnings[0][1], 'change-verify')
 })
 
-test('打包：npm pack --dry-run 包含两个 SKILL.md 与技能加载模块', async () => {
+test('打包：npm pack --dry-run 包含三个 SKILL.md 与技能加载模块', async () => {
   const { execFileSync } = await import('node:child_process')
   const { fileURLToPath } = await import('node:url')
   const root = fileURLToPath(new URL('..', import.meta.url))
@@ -504,8 +504,12 @@ test('打包：npm pack --dry-run 包含两个 SKILL.md 与技能加载模块', 
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'pipe']
   })
-  const files = JSON.parse(output)[0].files.map((file) => file.path)
+  const parsed = JSON.parse(output)
+  // npm 12 起 `pack --json` 返回以包名为键的对象；旧版本返回数组。
+  const pkg = Array.isArray(parsed) ? parsed[0] : Object.values(parsed)[0]
+  const files = pkg.files.map((file) => file.path)
   assert.ok(files.includes('skills/change-verify/SKILL.md'))
   assert.ok(files.includes('skills/plan-verify/SKILL.md'))
+  assert.ok(files.includes('skills/multi-ai-workflow/SKILL.md'))
   assert.ok(files.includes('lib/bundled-skills.js'))
 })
