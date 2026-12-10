@@ -1,7 +1,7 @@
 # STATUS — dsh-workflow-shortcuts
 
 - 更新时间：2026-12-10
-- 版本：`0.5.2`（新增 `multi-ai-workflow` 内置技能；`0.5.1` 为说明修正版）
+- 版本：`0.5.2`（新增 `multi-ai-workflow` 内置技能，已发布 npm 与 GitHub Release）
 - 一句话：DSH Web 工作流快捷命令 `/D` 讨论并落成计划文档，`/G` 按计划文档或输入文字新建会话处理，`/C` 在当前会话查问题并直接处理，`/V` 核验改动（空白会话就地只读核验，非空会话派子会话核验），`/VP` 审计划文档，`/end` 归档当前会话，`/P` 保存与一键发送常用 prompt。
 - 公开仓库：<https://github.com/person-clouds/dsh-workflow-shortcuts>
 - 发布入口：[PUBLISHING.md](PUBLISHING.md)、[market 条目](market/person-clouds__dsh-workflow-shortcuts.yml)
@@ -11,7 +11,8 @@
 - [x] `skills/multi-ai-workflow/SKILL.md`：多 AI 闭环（计划→`/VP` 审→`/G` 做→`/V` 核）与卡住协议（2 次失败/超时 → HANDOFF 落盘 → 换会话或并行 2 个只读分析子会话），含台账模板；正文脱敏，路径用「工作区根」。
 - [x] `lib/bundled-skills.js`：`SKILL_NAMES` 增加 `multi-ai-workflow`；`tests/index.test.mjs` 同步技能清单、注册数（3）与打包断言，并兼容 npm 12 `pack --json` 的对象结构；`npm test` 100/100。
 - [x] 同步 `README.md`、`README.en.md`、`SPEC.md`；`package.json` 版本 `0.5.2`。
-- [ ] 待验证：重启 `dsh web` 后技能列表出现 `multi-ai-workflow`；`0.5.2` 发版（网络/凭据允许时）。
+- [x] `0.5.2` 已发布 npm，并创建 GitHub Release `v0.5.2`（含无版本号 tarball）。
+- [ ] 待验证：重启 `dsh web` 后技能列表出现 `multi-ai-workflow`。
 
 ## 2026-12-08：/P 菜单点选上拉（动态候选 + onPick 填文本）
 - [x] `client.js`：`/P` 候选动态化——`candidates(session, {query})` 返回静态 `/P` 行 + 已存 prompt 名称（大小写不敏感子串过滤，附内容预览），`onPick` 点选名称返回 `{ text: "/P <名称> " }`、点选 `/P` 返回 `{ text: "/P " }`（仿 `dsh-client-ui-skill` 模式，不自造弹框）；移除 `matchSpace`（空格不再 claim 直发），回车 `matchEnter` 仍直发；新增 `promptCandidates`/`promptPreview`。
