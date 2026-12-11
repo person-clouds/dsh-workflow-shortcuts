@@ -9,13 +9,14 @@ DRY_RUN=0
 UNINSTALL=0
 
 usage() {
-  sed -n '2,4p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,3p' "$0" | sed 's/^# \{0,1\}//'
   cat <<'EOF'
 用法：
   ./install-skills.sh               安装/更新软链
-  ./install-skills.sh --dry-run     只打印将要做的事
-  ./install-skills.sh --uninstall   删除本脚本创建的软链
+  ./install-skills.sh --dry-run     只打印将要做的事，不写任何文件
+  ./install-skills.sh --uninstall   只删除指向本仓 orca/skills 的软链
 目录：~/.agents/skills（Orca 共享目录）；~/.claude/skills 存在时一并链接。
+安全：不覆盖真实目录，也不覆盖指向别处的同名软链。
 EOF
 }
 
@@ -37,25 +38,41 @@ if [ ! -d "$SKILLS_DIR" ]; then
 fi
 
 for home in "${HOMES[@]}"; do
-  mkdir -p "$home"
   for source in "$SKILLS_DIR"/*/; do
     [ -d "$source" ] || continue
     name="$(basename "$source")"
+    source="${source%/}"
     target="$home/$name"
+
     if [ "$UNINSTALL" = 1 ]; then
-      if [ -L "$target" ]; then
+      [ -L "$target" ] || continue
+      current="$(readlink "$target" || true)"
+      current="${current%/}"
+      if [ "$current" = "$source" ]; then
         rm -f "$target"
         echo "已删除 $target"
+      else
+        echo "跳过：$target 指向 $current，不是本脚本创建的" >&2
       fi
       continue
     fi
-    if [ -e "$target" ] && [ ! -L "$target" ]; then
+
+    if [ -L "$target" ]; then
+      current="$(readlink "$target" || true)"
+      current="${current%/}"
+      if [ "$current" != "$source" ]; then
+        echo "跳过：$target 已指向 $current（不覆盖别人的软链）" >&2
+        continue
+      fi
+    elif [ -e "$target" ]; then
       echo "跳过：$target 已存在且不是软链（避免覆盖真实目录）" >&2
       continue
     fi
+
     if [ "$DRY_RUN" = 1 ]; then
       echo "将链接 $target -> $source"
     else
+      mkdir -p "$home"
       ln -sfn "$source" "$target"
       echo "已链接 $target -> $source"
     fi

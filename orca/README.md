@@ -13,6 +13,8 @@
 
 安装后**新开**一个 Orca 聊天，输入 `/d`、`/g` 等验证。卸载：`install-skills.sh --uninstall`。
 
+安全：脚本不覆盖真实目录，也不覆盖指向别处的同名软链；`--uninstall` 只删除指向本仓 `orca/skills` 的软链。`--dry-run` 不写任何文件。
+
 ## 命令对照
 
 | Orca | 原 DSH | 行为 | 迁移保真度 |

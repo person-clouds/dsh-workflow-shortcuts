@@ -11,6 +11,8 @@ whenToUse: 用户输入 /g，或要求把已确认的计划/任务交给一个�
 参数：
 $ARGUMENTS
 
+（若 `$ARGUMENTS` 未被替换，取用户本条消息里 `/g` 之后的文字作为参数。）
+
 ## 1. 解析参数
 
 - 含 `.md` 路径（带目录，或文件名以 `PLAN-`/`plan-` 开头）→ 计划模式；其余非空文本 → 文字模式。
@@ -21,7 +23,11 @@ $ARGUMENTS
 在 Bash 里运行（`--worktree` 省略即在当前工作区；需要独立检出时再加 `--worktree`）：
 
 ```bash
-orca agent launch --agent claude --surface chat --prompt "<实施提示词>" --json
+prompt="$(cat <<'EOF'
+<实施提示词>
+EOF
+)"
+orca agent launch --agent claude --surface chat --prompt "$prompt" --json
 ```
 
 用户明确指定其他代理（dsh/codex 等）时，替换 `--agent` 的值。
