@@ -1,6 +1,6 @@
 ---
 name: end
-description: 收尾当前会话（对应 dsh /end）：输出交接摘要、未完成事项与回滚方式；Orca 暂无语话归档 CLI，归档需在会话列表手动操作。
+description: 收尾当前会话（对应 dsh /end）：输出交接摘要、未完成事项与回滚方式；Orca 暂无会话归档 CLI，归档需在会话列表手动操作。
 whenToUse: 用户输入 /end，或要求给当前会话做收尾、交接、归档前摘要时。
 ---
 
