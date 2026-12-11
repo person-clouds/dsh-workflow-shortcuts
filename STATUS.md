@@ -277,3 +277,5 @@
 | 2026-12-08 | `npm pack --dry-run` | 通过；`client.js` 与 `tests/` 均在打包内容 |
 | 2026-12-08 | `./scripts/check.sh --repo dsh-workflow-shortcuts` | 通过 |
 | 2026-12-08 | `skills/plan-verify/SKILL.md` 事实核验补两条（核验到实现本体不凭二手概括；否定式结论必查代码本体） | 文档改动，无需 npm test；教训来源：guard post-tool hook 误判事件 |
+| 2026-12-11 | Orca 短命令迁移（`orca/skills/*`、`orca/install-skills.sh`） | 6 个技能 frontmatter/名称校验通过；`bash -n` 通过；`npm test` 100/100；未装机（`~/.agents` 在工作区沙箱外，需用户执行安装脚本） |
+| 2026-12-11 | `./scripts/check.sh --repo dsh-workflow-shortcuts` | PASS（5 篇文档，0 项警告） |

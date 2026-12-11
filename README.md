@@ -82,6 +82,12 @@ dsh plugin --profile web add dsh-workflow-shortcuts
 - `discussionPromptFile` / `executionPromptFile` / `checkPromptFile` / `verifyPromptFile`：依次追加到 `/D`、`/G`、`/C`、`/V`、`/VP`；相对路径基于当前会话工作目录，`none`/`off`/`-` 关闭；每次提交读取前 200 行，超过 8000 字符截断并注明。
 - 改配置需重新加载 Host 配置并刷新页面；改附加要求文件内容不需要重启。
 
+## Orca 迁移（/d /g /c /v /vp /end）
+
+Orca 聊天的代理是 Claude Code，短命令以 Agent Skills 形式与本插件并存：`orca/skills/` 下有 `d`、`g`、`c`、`v`、`vp`、`end` 六个 `SKILL.md`，`orca/install-skills.sh` 负责软链到 `~/.agents/skills`（Orca 共享技能目录）和 `~/.claude/skills`。安装、命令对照与已知差异见 [orca/README.md](/home/zh/www/dsh-workflow-shortcuts/orca/README.md)。
+
+边界：Orca 的 `agent.prompt.before` 不拦截人手输入的 prompt，Orca 插件也不能贡献 skills，所以短命令只能走 Agent Skills；`D：`/`C：`/`V：` 会话标题与 `/end` 归档在 Orca 无对应 API，属降级项。
+
 ## 边界与限制
 
 - 只注册 Client 侧 `/` 输入源，不新增公网端口、不新增 Host API（Host 只监听 `session/event` 改标题，并向 skills 服务注册随包技能）。

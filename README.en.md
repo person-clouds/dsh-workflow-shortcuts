@@ -80,6 +80,12 @@ The three spec paths and four extra-prompt files are all optional; empty values 
 - `discussionPromptFile` / `executionPromptFile` / `checkPromptFile` / `verifyPromptFile`: appended to `/D`, `/G`, `/C`, `/V` and `/VP` respectively; relative to the session working directory; `none`/`off`/`-` disables one. The first 200 lines are read on each submit, truncated with a note beyond 8000 characters.
 - Config changes need a Host reload and page refresh; editing the extra-prompt files does not.
 
+## Orca migration (/d /g /c /v /vp /end)
+
+Orca's chat agent is Claude Code, so the short commands ship alongside this plugin as Agent Skills: `orca/skills/` contains six `SKILL.md` files (`d`, `g`, `c`, `v`, `vp`, `end`), and `orca/install-skills.sh` links them into `~/.agents/skills` (Orca's shared skills folder) and `~/.claude/skills`. See [orca/README.md](/home/zh/www/dsh-workflow-shortcuts/orca/README.md) for install steps, the command mapping and known differences.
+
+Limits: Orca's `agent.prompt.before` never hooks a prompt a person submits, and Orca plugins cannot contribute skills yet, so chat commands can only be Agent Skills. Session titles (`D：`, `C：`, `V：`) and `/end` archiving have no Orca API and are degraded.
+
 ## Boundaries and limits
 
 - Registers only a client-side `/` input source; no new public port, no new Host API (the Host only listens to `session/event` for titles and registers the bundled skills with the skills service).
