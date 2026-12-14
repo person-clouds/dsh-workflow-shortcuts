@@ -1,10 +1,16 @@
 # STATUS — dsh-workflow-shortcuts
 
-- 更新时间：2026-12-10
-- 版本：`0.5.2`（新增 `multi-ai-workflow` 内置技能，已发布 npm 与 GitHub Release）
+- 更新时间：2026-12-14
+- 版本：`0.6.0`（DSH 0.3 兼容，待发布；未改代码，仅双版本实测与文档）
 - 一句话：DSH Web 工作流快捷命令 `/D` 讨论并落成计划文档，`/G` 按计划文档或输入文字新建会话处理，`/C` 在当前会话查问题并直接处理，`/V` 核验改动（空白会话就地只读核验，非空会话派子会话核验），`/VP` 审计划文档，`/end` 归档当前会话，`/P` 保存与一键发送常用 prompt。
 - 公开仓库：<https://github.com/person-clouds/dsh-workflow-shortcuts>
 - 发布入口：[PUBLISHING.md](PUBLISHING.md)、[market 条目](market/person-clouds__dsh-workflow-shortcuts.yml)
+- 兼容：DSH `0.2.2-rc.5` 与 `0.3.0-rc.2`。
+
+## 2026-12-14 DSH 0.3 兼容（0.6.0）
+
+- 0.3.0-rc.2 实测客户端契约未变：`sessions.using/create/list/subagentAddress`、`workspaces.archiveSession`、`remote.workspaceFiles`、`inputTriggers`、`webserver/index-inject` 均可用，代码未改。
+- 0.3 灰度（18443）与 0.2 隔离（18444）新会话 `/` 菜单均含 D/G/C/V/VP；`npm test` 100/100。
 
 ## 2026-12-10：新增 multi-ai-workflow 内置技能
 
