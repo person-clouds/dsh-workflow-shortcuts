@@ -7,6 +7,11 @@
 - 发布入口：[PUBLISHING.md](PUBLISHING.md)、[market 条目](market/person-clouds__dsh-workflow-shortcuts.yml)
 - 兼容：DSH `0.2.2-rc.5` 与 `0.3.0-rc.2`。
 
+## 2026-12-15：四条工作流提示词追加交接协议引用
+
+- `/D`、`/G`、`/V`、`/VP` 提示词末尾各追加一行：读 `<repo>/handoff/<task-id>/`，完成时更新 `state.json` 并追加 receipts（规则见 doc/specs/task-workflow.md §2），配合 handoff 骨架工具支撑多 AI 接力；只加一行，不改既有编号条目与分流说明。
+- 验证：`npm test` 100/100 通过。
+
 ## 2026-12-14 DSH 0.3 兼容（0.6.0）
 
 - 0.3.0-rc.2 实测客户端契约未变：`sessions.using/create/list/subagentAddress`、`workspaces.archiveSession`、`remote.workspaceFiles`、`inputTriggers`、`webserver/index-inject` 均可用，代码未改。

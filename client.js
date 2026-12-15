@@ -405,7 +405,8 @@ const lines = [
 "1. 读 PROJECT_INDEX，内容探索（并非既定流程的bugfix），讨论时不要直接干",
 planLine,
 "3. 计划简短可执行；已定位的bugfix直接做并说明；维护好 README/STATUS/PROJECT_INDEX",
-"4. 交付计划前按 plan-verify 自检：事实、反例、安全、验收可判定；未核实的标「待验证」。"
+"4. 交付计划前按 plan-verify 自检：事实、反例、安全、验收可判定；未核实的标「待验证」。",
+"本阶段开始读 <repo>/handoff/<task-id>/，完成时更新 state.json 并追加 receipts（规则见 doc/specs/task-workflow.md）。"
 ];
 if (overlay !== "") lines.push("", "附加要求：", overlay);
 lines.push(
@@ -552,14 +553,15 @@ lines.push("计划文档：", request.planPath);
 lines.push(
 "",
 "2. 直接按计划执行；路径已验证。",
-"3. 完成后按 AGENTS.md 验证收尾。"
+"3. 完成后按 AGENTS.md 验证收尾。",
+"本阶段开始读 <repo>/handoff/<task-id>/，完成时更新 state.json 并追加 receipts（规则见 doc/specs/task-workflow.md）。"
 );
 if (request.instruction) {
 lines.push("", "补充要求：", request.instruction);
 }
 } else {
 lines.push("2. 按以下任务实施。", "任务：", request.text);
-lines.push("", "3. 完成后按 AGENTS.md 验证并收尾。");
+lines.push("", "3. 完成后按 AGENTS.md 验证并收尾。", "本阶段开始读 <repo>/handoff/<task-id>/，完成时更新 state.json 并追加 receipts（规则见 doc/specs/task-workflow.md）。");
 }
 
 if (overlay !== "") lines.push("", "附加要求：", overlay);
@@ -582,6 +584,7 @@ const lines = [
 if (sha !== "") lines.push(`快照：${sha}`);
 if (scope !== "") lines.push("核验范围：", scope);
 lines.push("报告格式：结论（通过 / 不通过，一句话）+ 问题清单（严重度 + 文件:行 + 现象 + 建议）+「需要你执行」（没有就写「无」）。");
+lines.push("本阶段开始读 <repo>/handoff/<task-id>/，完成时更新 state.json 并追加 receipts（规则见 doc/specs/task-workflow.md）。");
 if (overlay !== "") lines.push("附加要求：", overlay);
 return lines.join("\n");
 }
@@ -607,6 +610,7 @@ const lines = [
 ];
 if (focusText !== "") lines.push("核验重点：", focusText);
 lines.push("报告格式：结论（可执行 / 需修订 / 不可执行，一句话）+ 阻断项（严重度 + 位置 + 问题 + 证据 + 建议）+ 缺口与反例（未验证事实、边界/失败/并发/回滚）+「需要你执行」（没有就写「无」）。");
+lines.push("本阶段开始读 <repo>/handoff/<task-id>/，完成时更新 state.json 并追加 receipts（规则见 doc/specs/task-workflow.md）。");
 if (overlayText !== "") lines.push("附加要求：", overlayText);
 return lines.join("\n");
 }
