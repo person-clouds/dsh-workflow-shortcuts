@@ -18,6 +18,8 @@ import {
   USER_ACTION_MARKER,
   withTodoPrefix,
 } from './lib/todo.js'
+import { spawn, execFile } from 'node:child_process'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 
 export const name = 'dsh-workflow-shortcuts'
 
@@ -137,6 +139,76 @@ export function scheduleAssistantMessage(ctx, config, session, event) {
   queueMicrotask(() => { void onAssistantMessage(ctx, config, session, event) })
 }
 
+// --- 交接自动化（层2：dsh 侧自动 init） ---
+
+const HANDOFF_WRITE_TOOLS = new Set(['str_replace_editor', 'write', 'edit', 'create', 'write_file'])
+
+function deriveTaskId(planPath) {
+  const basename = path.basename(planPath)
+  const match = basename.match(/^PLAN-(.+)\.md$/i)
+  if (!match) return null
+  return match[1].toLowerCase().replace(/[^a-z0-9-]/g, '-')
+}
+
+function findHandoffScript(repoCwd) {
+  let dir = path.resolve(repoCwd)
+  for (let i = 0; i < 5; i++) {
+    const candidate = path.join(dir, 'personalCloud', 'workspace', 'scripts', 'handoff.py')
+    if (existsSync(candidate)) return candidate
+    dir = path.dirname(dir)
+  }
+  return null
+}
+
+function updatePlanFrontmatter(planPath, taskId) {
+  try {
+    const content = readFileSync(planPath, 'utf8')
+    const fmMatch = content.match(/^---\n([\s\S]*?)\n---\n/)
+    if (!fmMatch) return false
+    if (fmMatch[1].includes('task_id:')) return true
+    const fm = fmMatch[1] + `\ntask_id: "${taskId}"\n`
+    const newContent = `---\n${fm}---\n` + content.slice(fmMatch[0].length)
+    writeFileSync(planPath, newContent, 'utf8')
+    return true
+  } catch {
+    return false
+  }
+}
+
+function onToolCallForHandoff(ctx, session, event) {
+  if (session.header.delegationDepth > 0 || session.header.origin === 'subagent') return
+  const content = event?.data?.message?.content
+  if (!Array.isArray(content)) return
+  for (const block of content) {
+    if (block.type !== 'tool-call' || !HANDOFF_WRITE_TOOLS.has(block.name)) continue
+    let args
+    try { args = JSON.parse(block.arguments) } catch { continue }
+    const filePath = args?.path || args?.file_path || args?.filename
+    if (!filePath || !/\/PLAN-.+\.md$/i.test(filePath)) continue
+
+    const planPath = path.resolve(session.header.cwd, filePath)
+    const taskId = deriveTaskId(planPath)
+    if (!taskId) continue
+
+    const repo = session.header.cwd
+    const handoffDir = path.join(repo, 'handoff', taskId)
+    if (!existsSync(handoffDir)) {
+      const handoffScript = findHandoffScript(repo)
+      if (!handoffScript) {
+        ctx.logger?.warn?.(`dsh-workflow-shortcuts: handoff.py not found for ${repo}`)
+        return
+      }
+      execFile('python3', [handoffScript, 'init', repo, taskId], (err) => {
+        if (err) ctx.logger?.warn?.(`dsh-workflow-shortcuts: handoff.py init failed: ${err.message}`)
+        else updatePlanFrontmatter(planPath, taskId)
+      })
+    } else {
+      updatePlanFrontmatter(planPath, taskId)
+    }
+    return
+  }
+}
+
 export function apply(ctx, config = {}) {
   ctx.on('webserver/index-inject', (table) => {
     table.push({
@@ -194,5 +266,10 @@ export function apply(ctx, config = {}) {
       }
       skillCtx.logger.info(`dsh-workflow-shortcuts: 已注册 ${skills.length} 个内置技能`)
     })
+
+    // 交接自动化（层2）：计划落盘时自动 init handoff
+    ctx.on('session/event', (session, event) => {
+      onToolCallForHandoff(ctx, session, event)
+    }, { global: true })
   }
 }

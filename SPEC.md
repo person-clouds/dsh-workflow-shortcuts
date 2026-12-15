@@ -62,6 +62,12 @@ status: current
 - 同名优先级：项目 `.dsh/skills`（rank 100）> 插件运行时注册（250）> 用户 `~/.dsh/skills`（400）；插件版会覆盖用户目录旧副本；
 - 运行时注册是启动快照：改 `SKILL.md` 后需重启 `dsh web` 才生效，与文件系统技能热更新不同。
 
+## 短命令模板与安装脚本
+
+- `scripts/templates/{dd,gg,cc,vv,vvp}.md`：五个短命令提示词唯一权威源（含交接行），frontmatter 带 description；
+- `scripts/install-shortcuts.sh`：统一安装脚本——检测 `~/.trae-cn`（Trae）与 `~/.claude`（claudeCode），把模板落到 `~/.trae-cn/commands/`、`~/.claude/commands/`；幂等、覆盖前备份 `.bak-时间戳`、相同内容不重写；`--dry-run` 只打印；
+- `scripts/install-claude-hooks.sh`：claudeCode hook 落盘——检测 `~/.claude/settings.json` 存在则写 hooks 块（只读核验拦截：PreToolUse 拦写工具与变更命令）；幂等、块外不动、先备份。
+
 ## 运行方式
 
 ```bash

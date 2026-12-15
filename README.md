@@ -61,6 +61,12 @@ dsh plugin --profile web add dsh-workflow-shortcuts
 12. **`/C` 问题处理**：当前会话改名 `C：<摘要>`（空参 `C：查问题`）并发送 4 条提示词：先查证再下结论并核对收到的信息、小问题直接修、生产/共享环境只读诊断且高影响操作需授权、不写 `PLAN-*.md` 并报告验证方式；需要先出方案时交回 `/D`。只读与授权是提示词约束，不是硬拦；`V：`、`TODO：V：` 标题的只读核验会话会直接拒绝 `/C`，避免改名绕过 `context-guard` 只读硬拦。
 13. **`/P` 常用 prompt 库**：`/P add <名称> <内容>` 保存、`/P del <名称>` 删除、`/P <名称>` 把保存内容作为普通用户消息发到当前会话（不改标题、不新建会话）；输入 `/P` 后菜单列出已存 prompt 名称（按输入实时过滤，附内容预览），点选即把 `/P <名称> ` 填入输入框，回车发送；留空回车弹选择框（点选即发送，每条附删除按钮）；存浏览器 localStorage 键 `dsh-workflow-shortcuts.prompts`（名称→内容 JSON），上限 50 条、单条 4000 字符；名称非空、≤30 字符、不得与内置命令（`D`/`G`/`C`/`V`/`VP`/`P`/`end`，大小写不敏感）重名；同名覆盖并提示；JSON 损坏或存储不可用回退空库；子代理会话不显示候选；不支持附件。
 
+## 短命令模板与安装脚本
+
+- `scripts/templates/{dd,gg,cc,vv,vvp}.md`：五个短命令提示词唯一权威源（含交接行），frontmatter 带 description；
+- `scripts/install-shortcuts.sh`：一键把模板落盘到 Trae（`~/.trae-cn/commands/`）与 Claude Code（`~/.claude/commands/`），幂等、覆盖前备份、相同内容不重写；`--dry-run` 只打印；
+- `scripts/install-claude-hooks.sh`：向 `~/.claude/settings.json` 注入只读核验拦截 hook（PreToolUse 拦写工具与变更命令），幂等、块外不动。
+
 ## 配置
 
 三项规范文档路径与四个附加要求文件都可省略；空值按未配置处理：

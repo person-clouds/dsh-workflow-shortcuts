@@ -22,6 +22,12 @@ whenToUse: 用户要求按「计划→审→做→审」闭环执行、跨会话
 4. **核验**：`/V <改动说明 | 快照 sha>`。只读核 diff、验收命令与计划条目；不过则回到第 1 步改计划或第 3 步修实现，不跳过。
 5. **收尾**：更新受影响文档与索引；按仓分别提交、推送；在任务目录留台账。
 
+## 交接自动化
+
+- **层1（提示词自动化）**：三平台通用——短命令提示词唯一权威源在 `scripts/templates/`，有修改时必须同步执行 `install-shortcuts.sh` 落盘到 Trae（`~/.trae-cn/commands/`）与 Claude Code（`~/.claude/commands/`）。
+- **层2（index.js 自动 init）**：只覆盖 dsh——计划落盘时自动派生 task-id 并跑 `handoff.py init`，自动 init 失败时 fallback 到提示词层；task-id 从计划文件名 slug 派生，不加时间戳，唯一性由计划命名保证。
+- **各平台落点**：DSH 由 index.js 自动处理；Trae 与 Claude Code 依赖层1 提示词 + `install-claude-hooks.sh` 的 hook 拦截。
+
 ## 卡住协议（止损）
 
 **触发**：同一思路连续 2 次失败，或单步超时/超出预算，或同一动作 2 次无新证据。

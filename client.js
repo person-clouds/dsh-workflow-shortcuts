@@ -406,7 +406,7 @@ const lines = [
 planLine,
 "3. 计划简短可执行；已定位的bugfix直接做并说明；维护好 README/STATUS/PROJECT_INDEX",
 "4. 交付计划前按 plan-verify 自检：事实、反例、安全、验收可判定；未核实的标「待验证」。",
-"本阶段开始读 <repo>/handoff/<task-id>/，完成时更新 state.json 并追加 receipts（规则见 doc/specs/task-workflow.md）。"
+"写完计划后跑 handoff.py init，task-id 写进计划 frontmatter；本阶段开始读 <repo>/handoff/<task-id>/，完成时更新 state.json 并追加 receipts（规则见 doc/specs/task-workflow.md §2）。"
 ];
 if (overlay !== "") lines.push("", "附加要求：", overlay);
 lines.push(
@@ -554,14 +554,14 @@ lines.push(
 "",
 "2. 直接按计划执行；路径已验证。",
 "3. 完成后按 AGENTS.md 验证收尾。",
-"本阶段开始读 <repo>/handoff/<task-id>/，完成时更新 state.json 并追加 receipts（规则见 doc/specs/task-workflow.md）。"
+"开工先 check handoff/<task-id>/，收工更新 state.json 并追加 receipts；task_id 从计划 frontmatter 读（规则见 doc/specs/task-workflow.md §2）。"
 );
 if (request.instruction) {
 lines.push("", "补充要求：", request.instruction);
 }
 } else {
 lines.push("2. 按以下任务实施。", "任务：", request.text);
-lines.push("", "3. 完成后按 AGENTS.md 验证并收尾。", "本阶段开始读 <repo>/handoff/<task-id>/，完成时更新 state.json 并追加 receipts（规则见 doc/specs/task-workflow.md）。");
+lines.push("", "3. 完成后按 AGENTS.md 验证并收尾。", "开工先 check handoff/<task-id>/，收工更新 state.json 并追加 receipts；task_id 从计划 frontmatter 读（规则见 doc/specs/task-workflow.md §2）。");
 }
 
 if (overlay !== "") lines.push("", "附加要求：", overlay);
@@ -584,7 +584,7 @@ const lines = [
 if (sha !== "") lines.push(`快照：${sha}`);
 if (scope !== "") lines.push("核验范围：", scope);
 lines.push("报告格式：结论（通过 / 不通过，一句话）+ 问题清单（严重度 + 文件:行 + 现象 + 建议）+「需要你执行」（没有就写「无」）。");
-lines.push("本阶段开始读 <repo>/handoff/<task-id>/，完成时更新 state.json 并追加 receipts（规则见 doc/specs/task-workflow.md）。");
+lines.push("开工先 check handoff/<task-id>/，收工更新 state.json 并追加 receipts；task_id 从计划 frontmatter 读（规则见 doc/specs/task-workflow.md §2）。");
 if (overlay !== "") lines.push("附加要求：", overlay);
 return lines.join("\n");
 }
@@ -610,7 +610,7 @@ const lines = [
 ];
 if (focusText !== "") lines.push("核验重点：", focusText);
 lines.push("报告格式：结论（可执行 / 需修订 / 不可执行，一句话）+ 阻断项（严重度 + 位置 + 问题 + 证据 + 建议）+ 缺口与反例（未验证事实、边界/失败/并发/回滚）+「需要你执行」（没有就写「无」）。");
-lines.push("本阶段开始读 <repo>/handoff/<task-id>/，完成时更新 state.json 并追加 receipts（规则见 doc/specs/task-workflow.md）。");
+lines.push("开工先 check handoff/<task-id>/，收工更新 state.json 并追加 receipts；task_id 从计划 frontmatter 读（规则见 doc/specs/task-workflow.md §2）。");
 if (overlayText !== "") lines.push("附加要求：", overlayText);
 return lines.join("\n");
 }
@@ -717,6 +717,18 @@ const result = await ctx.remote.workspaceFiles.read(sessionId, planPath, { offse
 return result?.ok === true;
 } catch {
 return false;
+}
+}
+
+/** 从计划 frontmatter 提取 task_id；复用 readablePlanPath 已读的前 40 行，正则取 task_id:。 */
+async function readPlanTaskId(sessionId, planPath) {
+try {
+const result = await ctx.remote.workspaceFiles.read(sessionId, planPath, { offset: 1, limit: 40 });
+if (result?.ok !== true || typeof result.value?.text !== "string") return "";
+const match = result.value.text.match(/^task_id:\s*["']?([^"'\n]+)["']?\s*$/m);
+return match ? match[1].trim() : "";
+} catch {
+return "";
 }
 }
 

@@ -59,6 +59,12 @@ Every command's prompt starts with an English role sentence: `/D` senior softwar
 11. **Attachments**: `/D` and `/C` forward every input-box attachment as-is (images as bytes, files through the current session's upload receipt); `/G` keeps images only and sends them with the new session's first prompt, and a file attachment yields one clear error without creating a session; `/V` and `/VP` keep images only in a blank session, reject images in a non-blank session with a suggestion to open a blank one, and always reject file attachments — DSH resolves file receipts against the receiving session, so they cannot cross sessions; the error suggests `/D` or `/C` for files. Attachments and text follow the native composer order (attachments first, text last) and change neither session titles, prompt bodies, plan parsing nor workspace logic; `/end` does not accept attachments.
 12. **`/P` reusable prompts**: `/P add <name> <content>` saves, `/P del <name>` deletes, and `/P <name>` sends the saved content as an ordinary user message to the current session (no title change, no new session); empty input opens a picker where choosing an entry sends it, each row carrying a delete button. Stored in browser localStorage key `dsh-workflow-shortcuts.prompts` (name→content JSON), up to 50 entries and 4000 characters each; names are non-empty, at most 30 characters, and must not collide with built-in command names (`D`/`G`/`C`/`V`/`VP`/`P`/`end`, case-insensitive); saving an existing name overwrites it with a notice; corrupted JSON or an unavailable store falls back to an empty library; subagent sessions show no `/P` candidate; attachments are not supported.
 
+## Shortcut templates and install scripts
+
+- `scripts/templates/{dd,gg,cc,vv,vvp}.md`: the sole source for the five shortcut prompts (with handoff lines), each with a `description` frontmatter;
+- `scripts/install-shortcuts.sh`: installs the templates to Trae (`~/.trae-cn/commands/`) and Claude Code (`~/.claude/commands/`) in one step; idempotent, backs up before overwrite, skips identical content; `--dry-run` only prints;
+- `scripts/install-claude-hooks.sh`: injects a read-only verification guard hook into `~/.claude/settings.json` (PreToolUse blocks write tools and change commands); idempotent, leaves content outside the block untouched.
+
 ## Configuration
 
 The three spec paths and four extra-prompt files are all optional; empty values count as unset:

@@ -12,6 +12,14 @@
 - `/D`、`/G`、`/V`、`/VP` 提示词末尾各追加一行：读 `<repo>/handoff/<task-id>/`，完成时更新 `state.json` 并追加 receipts（规则见 doc/specs/task-workflow.md §2），配合 handoff 骨架工具支撑多 AI 接力；只加一行，不改既有编号条目与分流说明。
 - 验证：`npm test` 100/100 通过。
 
+## 2026-12-15：交接协议自动化流转（层1+层2）
+
+- 层1（提示词自动化）：`scripts/templates/{dd,gg,cc,vv,vvp}.md` 为短命令提示词唯一权威源，`install-shortcuts.sh` 一键落盘到 Trae（`~/.trae-cn/commands/`）与 Claude Code（`~/.claude/commands/`），幂等、覆盖前备份、相同内容不重写。
+- 层2（index.js 自动 init）：dsh 侧 `session/event` 监听计划落盘事件，自动派生 task-id 并跑 `handoff.py init`，再写 task_id 到计划 frontmatter；幂等、只处理主会话。
+- claudeCode hook：`install-claude-hooks.sh` 落盘写拦截 hook（PreToolUse 拦写工具与变更命令），幂等、块外不动。
+- `client.js` 四条提示词交接行改为「开工先 check、收工更新 state.json+receipts、task_id 从计划 frontmatter 读」；新增 `readPlanTaskId` 解析计划 frontmatter。
+- `skills/multi-ai-workflow/SKILL.md` 补「交接自动化」段。
+
 ## 2026-12-14 DSH 0.3 兼容（0.6.0）
 
 - 0.3.0-rc.2 实测客户端契约未变：`sessions.using/create/list/subagentAddress`、`workspaces.archiveSession`、`remote.workspaceFiles`、`inputTriggers`、`webserver/index-inject` 均可用，代码未改。
