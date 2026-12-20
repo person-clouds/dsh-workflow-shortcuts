@@ -32,10 +32,10 @@ dsh plugin --profile web add dsh-workflow-shortcuts
 
 ```text
 /D 把需求先讨论清楚
-/G /home/zh/www/personalCloud/plans/doc/PLAN-foo.md
+/G /home/zh/www/personalCloud/plans/agent/PLAN-foo.md
 /C 线上 502，帮我查一下
 /V 核验 guard 改动 快照：abc1234
-/VP /home/zh/www/personalCloud/plans/doc/PLAN-foo.md
+/VP /home/zh/www/personalCloud/plans/agent/PLAN-foo.md
 /end
 /P add 代码审查 先跑 npm test 再改代码
 /P 代码审查
