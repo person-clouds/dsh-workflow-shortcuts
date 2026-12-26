@@ -299,3 +299,4 @@
 | 2026-12-11 | Orca 短命令迁移（`orca/skills/*`、`orca/install-skills.sh`） | 6 个技能 frontmatter/名称校验通过；`bash -n` 通过；`npm test` 100/100；未装机（`~/.agents` 在工作区沙箱外，需用户执行安装脚本） |
 | 2026-12-11 | `./scripts/check.sh --repo dsh-workflow-shortcuts` | PASS（5 篇文档，0 项警告） |
 | 2026-12-11 | Orca 迁移加固（安装脚本防覆盖、`$ARGUMENTS` 未替换时从消息取参） | `bash -n`/`--dry-run` 通过；`npm test` 100/100；`check.sh` PASS（6 篇文档，0 项警告） |
+| 2026-12-26 | 断开 Trae → Orca `/g` 派发链路，保留 DSH `/G` 与 Trae `/gg` | 删除 `orca/skills/g`；现有同名软链因源目录删除失效；安装器 dry-run 仅列 5 个技能且不含 `g`；`bash -n` 通过；`npm test` 100/100；`check.sh` PASS（6 篇文档，0 项警告）；未写仓外配置 |
