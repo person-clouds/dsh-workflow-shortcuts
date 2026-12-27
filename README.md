@@ -64,7 +64,8 @@ dsh plugin --profile web add dsh-workflow-shortcuts
 ## 短命令模板与安装脚本
 
 - `scripts/templates/{dd,gg,cc,vv,vvp}.md`：五个短命令提示词唯一权威源（含交接行），frontmatter 带 description；
-- `scripts/install-shortcuts.sh`：一键把模板落盘到 Trae（`~/.trae-cn/commands/`）与 Claude Code（`~/.claude/commands/`），幂等、覆盖前备份、相同内容不重写；`--dry-run` 只打印；
+- `scripts/install-shortcuts.sh`：一键把模板落盘到 Trae（`~/.trae-cn/commands/`）、Claude Code（`~/.claude/commands/`）与 Codex（`${CODEX_HOME:-~/.codex}/config.toml`）；幂等、覆盖前备份、相同内容不重写；`--dry-run` 只打印；
+- Codex 适配由 `scripts/install-codex-presets.py` 完成：按 Codex CLI `0.179.0` 的 `[tui.presets]` 格式写入数字槽位 `1`–`5`，依次对应 `dd`、`gg`、`cc`、`vv`、`vvp`，通过 `/presets` 选择数字调用，不提供同名 `/gg` 等命令；preset 是固定文本、不接收命令参数，模板占位符会改成要求用户在下一轮提供任务/计划等信息；保留原配置与注释，默认槽位任一被占用、托管块重复或 TOML 无法解析时整组跳过；
 - `scripts/install-claude-hooks.sh`：向 `~/.claude/settings.json` 注入只读核验拦截 hook（PreToolUse 拦写工具与变更命令），幂等、块外不动。
 
 ## 配置

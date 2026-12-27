@@ -24,9 +24,9 @@ whenToUse: 用户要求按「计划→审→做→审」闭环执行、跨会话
 
 ## 交接自动化
 
-- **层1（提示词自动化）**：三平台通用——短命令提示词唯一权威源在 `scripts/templates/`，有修改时必须同步执行 `install-shortcuts.sh` 落盘到 Trae（`~/.trae-cn/commands/`）与 Claude Code（`~/.claude/commands/`）。
+- **层1（提示词自动化）**：短命令提示词唯一权威源在 `scripts/templates/`，有修改时必须同步执行 `install-shortcuts.sh` 落盘到 Trae（`~/.trae-cn/commands/`）、Claude Code（`~/.claude/commands/`）与 Codex（`${CODEX_HOME:-~/.codex}/config.toml`）；Codex 用 `/presets` 数字槽位 `1`–`5`，固定文本不支持命令参数。
 - **层2（index.js 自动 init）**：只覆盖 dsh——计划落盘时自动派生 task-id 并跑 `handoff.py init`，自动 init 失败时 fallback 到提示词层；task-id 从计划文件名 slug 派生，不加时间戳，唯一性由计划命名保证。
-- **各平台落点**：DSH 由 index.js 自动处理；Trae 与 Claude Code 依赖层1 提示词 + `install-claude-hooks.sh` 的 hook 拦截。
+- **各平台落点**：DSH 由 index.js 自动处理；Trae 与 Claude Code 依赖层1 提示词 + `install-claude-hooks.sh` 的 hook 拦截；Codex 只安装 presets 提示词，不安装只读 hook。
 
 ## 卡住协议（止损）
 

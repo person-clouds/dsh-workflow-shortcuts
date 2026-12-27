@@ -62,7 +62,8 @@ Every command's prompt starts with an English role sentence: `/D` senior softwar
 ## Shortcut templates and install scripts
 
 - `scripts/templates/{dd,gg,cc,vv,vvp}.md`: the sole source for the five shortcut prompts (with handoff lines), each with a `description` frontmatter;
-- `scripts/install-shortcuts.sh`: installs the templates to Trae (`~/.trae-cn/commands/`) and Claude Code (`~/.claude/commands/`) in one step; idempotent, backs up before overwrite, skips identical content; `--dry-run` only prints;
+- `scripts/install-shortcuts.sh`: installs the templates to Trae (`~/.trae-cn/commands/`), Claude Code (`~/.claude/commands/`), and Codex (`${CODEX_HOME:-~/.codex}/config.toml`) in one step; idempotent, backs up before overwrite, skips identical content; `--dry-run` only prints;
+- `scripts/install-codex-presets.py` handles the Codex adaptation: using the `[tui.presets]` format confirmed against Codex CLI `0.179.0`, it writes numeric slots `1`–`5` for `dd`, `gg`, `cc`, `vv`, and `vvp` respectively. Invoke them by choosing a number in `/presets`; identical named commands such as `/gg` are not provided. Presets contain fixed text and accept no command arguments, so template placeholders become instructions asking the user for the task, plan, and related details in the next turn. Existing configuration and comments are preserved; the whole group is skipped if any default slot is occupied, the managed block is duplicated, or the TOML cannot be parsed;
 - `scripts/install-claude-hooks.sh`: injects a read-only verification guard hook into `~/.claude/settings.json` (PreToolUse blocks write tools and change commands); idempotent, leaves content outside the block untouched.
 
 ## Configuration

@@ -1,11 +1,19 @@
 # STATUS — dsh-workflow-shortcuts
 
-- 更新时间：2026-12-14
-- 版本：`0.6.0`（DSH 0.3 兼容，待发布；未改代码，仅双版本实测与文档）
+- 更新时间：2026-12-27
+- 版本：`0.6.0`（DSH 0.3 兼容，待发布；Host/Client 未改，本次更新跨平台安装器）
 - 一句话：DSH Web 工作流快捷命令 `/D` 讨论并落成计划文档，`/G` 按计划文档或输入文字新建会话处理，`/C` 在当前会话查问题并直接处理，`/V` 核验改动（空白会话就地只读核验，非空会话派子会话核验），`/VP` 审计划文档，`/end` 归档当前会话，`/P` 保存与一键发送常用 prompt。
 - 公开仓库：<https://github.com/person-clouds/dsh-workflow-shortcuts>
 - 发布入口：[PUBLISHING.md](PUBLISHING.md)、[market 条目](market/person-clouds__dsh-workflow-shortcuts.yml)
 - 兼容：DSH `0.2.2-rc.5` 与 `0.3.0-rc.2`。
+
+## 2026-12-27：统一安装器新增 Codex 数字 presets
+
+- Trae、Claude Code 原有命令保留，`scripts/templates/` 仍是唯一提示词源；新增 `scripts/install-codex-presets.py`，由 `install-shortcuts.sh` 统一调用，把五项模板合并到 `${CODEX_HOME:-~/.codex}/config.toml` 的 `[tui.presets.1]`–`[tui.presets.5]`。
+- 本机 Codex CLI `0.179.0` 与对应官方源码已确认：旧 `~/.codex/prompts` 加载器不存在，当前 `/presets` 使用数字槽位；因此 Codex 调用方式为 `/presets` 后选 `1`–`5`，不是同名 `/dd`、`/gg` 等命令。
+- Codex preset 是固定文本，无参数替换；渲染时移除 frontmatter，并把模板占位符改为要求用户在下一轮提供任务、计划、快照或核验重点。保留原配置、注释和其他 presets；任一默认槽位被占用、托管块重复或 TOML 无法解析时整组跳过，覆盖前备份，重复执行不重复写入。
+- 验证：新增安装器用例 6/6、完整 `npm test` 106/106 通过；Shell/Python 语法检查通过；文档门禁 6 篇 0 警告；真实配置 `--dry-run` 通过且未写仓外文件。
+- [ ] 待验证：用户实际执行安装器后，在 Codex TUI 用 `/presets` 调用槽位 `1`–`5`；本次不直接写仓外 Codex 配置。
 
 ## 2026-12-15：四条工作流提示词追加交接协议引用
 

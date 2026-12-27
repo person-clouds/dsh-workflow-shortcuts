@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# install-shortcuts.sh — 把短命令模板落盘到 Trae 与 Claude Code
+# install-shortcuts.sh — 把短命令模板落盘到 Trae、Claude Code 与 Codex
 # 用法: ./scripts/install-shortcuts.sh [--dry-run]
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 TEMPLATE_DIR="$SCRIPT_DIR/templates"
+CODEX_HOME_DIR="${CODEX_HOME:-$HOME/.codex}"
 DRY_RUN=false
 [[ "${1:-}" == "--dry-run" ]] && DRY_RUN=true
 
@@ -44,6 +45,24 @@ install_to() {
   echo "[$platform] 共落盘 $count 个文件"
 }
 
+install_codex() {
+  local config="$CODEX_HOME_DIR/config.toml"
+  if [[ ! -f "$config" ]]; then
+    echo "[codex] $config 不存在，跳过"
+    return 0
+  fi
+  if ! command -v python3 >/dev/null 2>&1; then
+    echo "[codex] 未找到 python3，跳过"
+    return 0
+  fi
+  local -a args=()
+  $DRY_RUN && args+=(--dry-run)
+  python3 "$SCRIPT_DIR/install-codex-presets.py" \
+    --template-dir "$TEMPLATE_DIR" \
+    --config "$config" \
+    "${args[@]}"
+}
+
 echo "=== install-shortcuts.sh ==="
 echo "模板源: $TEMPLATE_DIR"
 $DRY_RUN && echo "(dry-run 模式，不实际写入)"
@@ -52,6 +71,7 @@ echo ""
 for platform in "${!TARGETS[@]}"; do
   install_to "$platform" "${TARGETS[$platform]}"
 done
+install_codex
 
 echo ""
 echo "完成。"
