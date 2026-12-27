@@ -12,8 +12,7 @@
 - Trae、Claude Code 原有命令保留，`scripts/templates/` 仍是唯一提示词源；新增 `scripts/install-codex-presets.py`，由 `install-shortcuts.sh` 统一调用，把五项模板合并到 `${CODEX_HOME:-~/.codex}/config.toml` 的 `[tui.presets.1]`–`[tui.presets.5]`。
 - 本机 Codex CLI `0.179.0` 与对应官方源码已确认：旧 `~/.codex/prompts` 加载器不存在，当前 `/presets` 使用数字槽位；因此 Codex 调用方式为 `/presets` 后选 `1`–`5`，不是同名 `/dd`、`/gg` 等命令。
 - Codex preset 是固定文本，无参数替换；渲染时移除 frontmatter，并把模板占位符改为要求用户在下一轮提供任务、计划、快照或核验重点。保留原配置、注释和其他 presets；任一默认槽位被占用、托管块重复或 TOML 无法解析时整组跳过，覆盖前备份，重复执行不重复写入。
-- 验证：新增安装器用例 6/6、完整 `npm test` 106/106 通过；Shell/Python 语法检查通过；文档门禁 6 篇 0 警告；真实配置 `--dry-run` 通过且未写仓外文件。
-- [ ] 待验证：用户实际执行安装器后，在 Codex TUI 用 `/presets` 调用槽位 `1`–`5`；本次不直接写仓外 Codex 配置。
+- 验证：新增安装器用例 6/6、完整 `npm test` 106/106 通过；Shell/Python 语法检查通过；文档门禁 6 篇 0 警告；真实配置安装成功并生成备份；Codex CLI `0.179.0` TUI 实测 `/presets` 显示 `1 · dd`、`2 · gg`、`3 · cc`、`4 · vv`、`5 · vvp`，验证后无残留 Codex 进程。
 
 ## 2026-12-15：四条工作流提示词追加交接协议引用
 
