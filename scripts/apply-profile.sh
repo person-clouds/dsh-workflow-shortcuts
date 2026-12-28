@@ -17,7 +17,9 @@ STAMP="$(date +%Y%m%d-%H%M%S)"
 [[ -f "$PATCH_FILE" ]] || { echo "profile patch 不存在: $PATCH_FILE" >&2; exit 1; }
 
 mkdir -p "$PROFILE_DIR/node_modules"
-ln -sfn "$PLUGIN_DIR" "$PROFILE_DIR/node_modules/dsh-workflow-shortcuts"
+# 目标已是真实目录时 ln -sfn 会把软链建进目录内部（静默失效），先删再链。
+rm -rf "$PROFILE_DIR/node_modules/dsh-workflow-shortcuts"
+ln -s "$PLUGIN_DIR" "$PROFILE_DIR/node_modules/dsh-workflow-shortcuts"
 
 cp -a "$PROFILE_DIR/package.json" "$PROFILE_DIR/package.json.bak.workflow-shortcuts-$STAMP"
 python3 - "$PROFILE_DIR/package.json" "$PLUGIN_DIR" <<'PY'
