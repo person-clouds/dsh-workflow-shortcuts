@@ -1,8 +1,14 @@
 import assert from 'node:assert/strict'
 import { registerHooks } from 'node:module'
 import { test } from 'node:test'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { execFileSync as realExecFileSync } from 'node:child_process'
 
 import { USER_ACTION_MARKER } from '../lib/todo.js'
+
+globalThis.__realExecFileSync = realExecFileSync
 
 /**
  * Host 测试不依赖已安装的 DSH 依赖：把 schemastery 换成本用例需要的最小实现。
@@ -43,6 +49,20 @@ registerHooks({
     if (specifier === '@deepseek-ai/schemastery') {
       return { url: `data:text/javascript,${encodeURIComponent(SCHEMA_STUB)}`, shortCircuit: true }
     }
+    if (specifier === 'node:child_process') {
+      // 交接自动化测试：拦截 execFile 收集调用；spawn/execFileSync 透传真实实现。
+      const stub = `
+        export const spawn = () => { throw new Error('stub: spawn not used') }
+        export const execFileSync = globalThis.__realExecFileSync
+        globalThis.__handoffExecCalls = globalThis.__handoffExecCalls || []
+        export const execFile = (...args) => {
+          globalThis.__handoffExecCalls.push(args)
+          const cb = args[args.length - 1]
+          if (typeof cb === 'function') cb(null, '', '')
+        }
+      `
+      return { url: `data:text/javascript,${encodeURIComponent(stub)}`, shortCircuit: true }
+    }
     return nextResolve(specifier, context)
   }
 })
@@ -58,6 +78,7 @@ const {
   name,
   normalizeConfig,
   onAssistantMessage,
+  onToolCallForHandoff,
   scheduleAssistantMessage
 } = await import('../index.js')
 
@@ -512,4 +533,81 @@ test('打包：npm pack --dry-run 包含三个 SKILL.md 与技能加载模块', 
   assert.ok(files.includes('skills/plan-verify/SKILL.md'))
   assert.ok(files.includes('skills/multi-ai-workflow/SKILL.md'))
   assert.ok(files.includes('lib/bundled-skills.js'))
+})
+
+// --- 交接自动化（层2）：repo 派生与幂等 ---
+
+function handoffEvent(planRelativePath) {
+  return {
+    data: {
+      message: {
+        content: [{
+          type: 'tool-call',
+          name: 'write',
+          arguments: JSON.stringify({ path: planRelativePath })
+        }]
+      }
+    }
+  }
+}
+
+test('Host：工作区根会话写子仓计划，handoff init 落子仓且 frontmatter 回写 task_id', () => {
+  globalThis.__handoffExecCalls = []
+  const ws = fs.mkdtempSync(path.join(os.tmpdir(), 'handoff-ws-'))
+  try {
+    const sub = path.join(ws, 'superCreater')
+    fs.mkdirSync(path.join(sub, '.git'), { recursive: true })
+    fs.mkdirSync(path.join(sub, 'plans'), { recursive: true })
+    // findHandoffScript 会从子仓向上找 personalCloud/workspace/scripts/handoff.py，放一个桩脚本。
+    fs.mkdirSync(path.join(ws, 'personalCloud', 'workspace', 'scripts'), { recursive: true })
+    fs.writeFileSync(path.join(ws, 'personalCloud', 'workspace', 'scripts', 'handoff.py'), [
+      '#!/usr/bin/env python3',
+      'import os, sys, json',
+      'repo, task_id = sys.argv[2], sys.argv[3]',
+      'd = os.path.join(repo, "handoff", task_id)',
+      'os.makedirs(os.path.join(d, "02-reviews"), exist_ok=True)',
+      'json.dump({"task_id": task_id}, open(os.path.join(d, "state.json"), "w"))'
+    ].join('\n'))
+    const planPath = path.join(sub, 'plans', 'PLAN-foo.md')
+    fs.writeFileSync(planPath, '---\nimplementation_status: not_started\n---\n\n# PLAN：foo\n')
+
+    const warnings = []
+    const session = { header: { cwd: ws, delegationDepth: 0 } }
+    onToolCallForHandoff({ logger: { warn: (...a) => warnings.push(a) } }, session, handoffEvent('superCreater/plans/PLAN-foo.md'))
+
+    const calls = globalThis.__handoffExecCalls
+    assert.equal(calls.length, 1)
+    assert.equal(calls[0][0], 'python3')
+    assert.equal(calls[0][1][1], 'init')
+    assert.equal(calls[0][1][2], sub)   // init 的 repo = 计划所属 git 仓库根
+    assert.equal(calls[0][1][3], 'foo') // task_id
+    // 桩脚本真实执行一次，验证 init 落盘链路（state.json 由桩脚本创建）。
+    realExecFileSync(calls[0][0], calls[0][1], { stdio: 'ignore' })
+    assert.ok(fs.existsSync(path.join(sub, 'handoff', 'foo', 'state.json')))
+    assert.match(fs.readFileSync(planPath, 'utf8'), /task_id: "foo"/)
+    assert.equal(warnings.length, 0)
+  } finally {
+    fs.rmSync(ws, { recursive: true, force: true })
+  }
+})
+
+test('Host：handoff 目录已存在时只回写 frontmatter，不重复 init', () => {
+  globalThis.__handoffExecCalls = []
+  const ws = fs.mkdtempSync(path.join(os.tmpdir(), 'handoff-exists-'))
+  try {
+    const sub = path.join(ws, 'repo2')
+    fs.mkdirSync(path.join(sub, '.git'), { recursive: true })
+    fs.mkdirSync(path.join(sub, 'handoff', 'bar'), { recursive: true })
+    fs.mkdirSync(path.join(sub, 'plans'), { recursive: true })
+    fs.writeFileSync(path.join(sub, 'handoff', 'bar', 'state.json'), '{}')
+    const planPath = path.join(sub, 'plans', 'PLAN-bar.md')
+    fs.writeFileSync(planPath, '---\ncreated_at: x\n---\n\n# PLAN：bar\n')
+
+    onToolCallForHandoff({ logger: { warn() {} } }, { header: { cwd: ws, delegationDepth: 0 } }, handoffEvent('repo2/plans/PLAN-bar.md'))
+
+    assert.equal(globalThis.__handoffExecCalls.length, 0)
+    assert.match(fs.readFileSync(planPath, 'utf8'), /task_id: "bar"/)
+  } finally {
+    fs.rmSync(ws, { recursive: true, force: true })
+  }
 })

@@ -1,11 +1,19 @@
 # STATUS — dsh-workflow-shortcuts
 
-- 更新时间：2026-12-27
-- 版本：`0.6.0`（DSH 0.3 兼容，待发布；Host/Client 未改，本次更新跨平台安装器）
+- 更新时间：2026-12-28
+- 版本：`0.6.1`（含 0.6.0 全部内容 + 交接自动化修复；DSH 0.3 兼容）
 - 一句话：DSH Web 工作流快捷命令 `/D` 讨论并落成计划文档，`/G` 按计划文档或输入文字新建会话处理，`/C` 在当前会话查问题并直接处理，`/V` 核验改动（空白会话就地只读核验，非空会话派子会话核验），`/VP` 审计划文档，`/end` 归档当前会话，`/P` 保存与一键发送常用 prompt。
 - 公开仓库：<https://github.com/person-clouds/dsh-workflow-shortcuts>
 - 发布入口：[PUBLISHING.md](PUBLISHING.md)、[market 条目](market/person-clouds__dsh-workflow-shortcuts.yml)
 - 兼容：DSH `0.2.2-rc.5` 与 `0.3.0-rc.2`。
+
+## 2026-12-28：修复交接自动化（层2）并随 0.6.1 发布
+
+- 背景：层2（计划落盘自动 init handoff）在 0.6.0 中从未随包发布；本机 probe-web profile 依赖写死 registry `0.6.0`，实际加载的副本不含 `onToolCallForHandoff`，导致 PLAN-*.md 落盘后无 task_id、无 handoff 目录。
+- 修复 1：`index.js` 补 `import path from 'node:path'`——`findHandoffScript` 早已使用 `path` 但从未导入，自动化即使加载也会 ReferenceError。
+- 修复 2：`onToolCallForHandoff` 目标仓库改为按计划文件所属 git 仓库根派生（`gitRootOf`），工作区根会话写子仓计划时 handoff 落子仓 `handoff/` 而非工作区根；找不到 git 根退回会话 cwd。函数改为导出便于测试。
+- 测试：`tests/index.test.mjs` 新增两条用例（child_process stub 拦 execFile 验 repo 派生 + 已存在时仅回写 frontmatter），`npm test` 108/108 通过。
+- 宿主机生效：`dsh-workflow-shortcuts/scripts/apply-profile.sh web` 或改 profile 依赖后重启 `dsh web`。
 
 ## 2026-12-27：统一安装器新增 Codex 数字 presets
 

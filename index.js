@@ -20,6 +20,7 @@ import {
 } from './lib/todo.js'
 import { spawn, execFile } from 'node:child_process'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import path from 'node:path'
 
 export const name = 'dsh-workflow-shortcuts'
 
@@ -160,6 +161,18 @@ function findHandoffScript(repoCwd) {
   return null
 }
 
+/** 从计划文件路径向上找所属 git 仓库根（.git 目录或文件）；找不到返回 null。 */
+function gitRootOf(filePath) {
+  let dir = path.dirname(path.resolve(filePath))
+  for (let i = 0; i < 8; i++) {
+    if (existsSync(path.join(dir, '.git'))) return dir
+    const parent = path.dirname(dir)
+    if (parent === dir) return null
+    dir = parent
+  }
+  return null
+}
+
 function updatePlanFrontmatter(planPath, taskId) {
   try {
     const content = readFileSync(planPath, 'utf8')
@@ -175,7 +188,7 @@ function updatePlanFrontmatter(planPath, taskId) {
   }
 }
 
-function onToolCallForHandoff(ctx, session, event) {
+export function onToolCallForHandoff(ctx, session, event) {
   if (session.header.delegationDepth > 0 || session.header.origin === 'subagent') return
   const content = event?.data?.message?.content
   if (!Array.isArray(content)) return
@@ -190,7 +203,9 @@ function onToolCallForHandoff(ctx, session, event) {
     const taskId = deriveTaskId(planPath)
     if (!taskId) continue
 
-    const repo = session.header.cwd
+    // 目标仓库取计划文件所属 git 仓库根：工作区根会话（cwd=工作区根）写子仓计划时，
+    // handoff 应落在子仓 handoff/ 而非工作区根 handoff/；找不到 git 根时退回会话 cwd。
+    const repo = gitRootOf(planPath) || session.header.cwd
     const handoffDir = path.join(repo, 'handoff', taskId)
     if (!existsSync(handoffDir)) {
       const handoffScript = findHandoffScript(repo)
