@@ -132,3 +132,55 @@ input = "keep me"
     assert.equal(readFileSync(configPath, 'utf8'), original)
   })
 })
+
+test('安装器落盘 Codex skills，桌面端 $ 调用', (t) => {
+  const { home, codexHome } = fixture(t)
+  const result = install(home, codexHome)
+  assert.equal(result.status, 0, result.stderr)
+
+  for (const name of ['dd', 'gg', 'cc', 'vv', 'vvp']) {
+    const skillPath = join(codexHome, 'skills', name, 'SKILL.md')
+    assert.equal(existsSync(skillPath), true, skillPath)
+    const content = readFileSync(skillPath, 'utf8')
+    assert.match(content, new RegExp(`^---\\nname: ${name}\\n`))
+    assert.match(content, /^description: .+$/m)
+    assert.doesNotMatch(content, /\{cwd\}|\{planPath\}|\{instruction\}|\{snapshot\}|\{scope\}|\{focus\}|\$ARGUMENTS/)
+    assert.doesNotMatch(content, /^description: "按计划/m)
+  }
+  assert.match(readFileSync(join(codexHome, 'skills', 'gg', 'SKILL.md'), 'utf8'), /当前工作区/)
+})
+
+test('Codex skills 重复执行幂等，不重复备份', (t) => {
+  const { home, codexHome } = fixture(t)
+  const first = install(home, codexHome)
+  assert.equal(first.status, 0, first.stderr)
+  const before = readFileSync(join(codexHome, 'skills', 'gg', 'SKILL.md'), 'utf8')
+  const backups = readdirSync(join(codexHome, 'skills', 'gg'))
+    .filter((name) => name.startsWith('SKILL.md.bak-'))
+  assert.equal(backups.length, 0)
+
+  const second = install(home, codexHome)
+  assert.equal(second.status, 0, second.stderr)
+  assert.match(second.stdout, /\[codexSkills\].*已是最新/)
+  assert.equal(readFileSync(join(codexHome, 'skills', 'gg', 'SKILL.md'), 'utf8'), before)
+})
+
+test('dry-run 不写 Codex skills', (t) => {
+  const { home, codexHome } = fixture(t)
+  const result = install(home, codexHome, '--dry-run')
+  assert.equal(result.status, 0, result.stderr)
+  assert.match(result.stdout, /\[codexSkills\].*dry-run/)
+  assert.equal(existsSync(join(codexHome, 'skills', 'gg', 'SKILL.md')), false)
+})
+
+test('Codex skills 目录被未知技能占用时跳过', (t) => {
+  const { home, codexHome } = fixture(t)
+  const foreign = join(codexHome, 'skills', 'gg')
+  mkdirSync(join(foreign, 'agents'), { recursive: true })
+  writeFileSync(join(foreign, 'agents', 'openai.yaml'), 'interface: {}\n')
+
+  const result = install(home, codexHome)
+  assert.equal(result.status, 0, result.stderr)
+  assert.match(result.stdout, /\[codexSkills\].*gg.*跳过/)
+  assert.equal(existsSync(join(foreign, 'SKILL.md')), false)
+})

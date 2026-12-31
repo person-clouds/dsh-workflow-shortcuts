@@ -65,8 +65,9 @@ dsh plugin --profile web add dsh-workflow-shortcuts
 ## 短命令模板与安装脚本
 
 - `scripts/templates/{dd,gg,cc,vv,vvp}.md`：五个短命令提示词唯一权威源（含交接行），frontmatter 带 description；
-- `scripts/install-shortcuts.sh`：一键把模板落盘到 Trae（`~/.trae-cn/commands/`）、Claude Code（`~/.claude/commands/`）与 Codex（`${CODEX_HOME:-~/.codex}/config.toml`）；幂等、覆盖前备份、相同内容不重写；`--dry-run` 只打印；
-- Codex 适配由 `scripts/install-codex-presets.py` 完成：按 Codex CLI `0.179.0` 的 `[tui.presets]` 格式写入数字槽位 `1`–`5`，依次对应 `dd`、`gg`、`cc`、`vv`、`vvp`，通过 `/presets` 选择数字调用，不提供同名 `/gg` 等命令；preset 是固定文本、不接收命令参数，模板占位符会改成要求用户在下一轮提供任务/计划等信息；保留原配置与注释，默认槽位任一被占用、托管块重复或 TOML 无法解析时整组跳过；
+- `scripts/install-shortcuts.sh`：一键把模板落盘到 Trae（`~/.trae-cn/commands/`）、Claude Code（`~/.claude/commands/`）、Codex presets（`${CODEX_HOME:-~/.codex}/config.toml`）与 Codex skills（`${CODEX_HOME:-~/.codex}/skills/`）；幂等、覆盖前备份、相同内容不重写；`--dry-run` 只打印；
+- Codex 适配由 `scripts/install-codex-presets.py` 完成：按 Codex CLI `0.179.0` 的 `[tui.presets]` 格式写入数字槽位 `1`–`5`，依次对应 `dd`、`gg`、`cc`、`vv`、`vvp`，通过 `/presets` 选择数字调用（仅终端 TUI），不提供同名 `/gg` 等命令；preset 是固定文本、不接收命令参数，模板占位符会改成要求用户在下一轮提供任务/计划等信息；保留原配置与注释，默认槽位任一被占用、托管块重复或 TOML 无法解析时整组跳过；
+- Codex skills 适配由 `scripts/install-codex-skills.py` 完成：面向 ChatGPT 桌面端（也兼容 CLI）的 skills 机制，把五个模板渲染成 `${CODEX_HOME:-~/.codex}/skills/<name>/SKILL.md`（frontmatter 含 `name` 与模板 description），桌面端 composer 输入 `$dd`、`$gg` 等调用或从侧边栏 Skills 进入；不选 `~/.agents/skills` 是因为桌面端对该路径的索引 bug 仍 open（openai/codex#28505），`~/.codex/skills` 是官方 skill 安装器同款路径；技能目录被未知技能占用（无 SKILL.md）时跳过不覆盖，其余同 presets 的幂等与备份规则；
 - `scripts/install-claude-hooks.sh`：向 `~/.claude/settings.json` 注入只读核验拦截 hook（PreToolUse 拦写工具与变更命令），幂等、块外不动。
 
 ## 配置

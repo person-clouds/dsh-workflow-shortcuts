@@ -1,11 +1,19 @@
 # STATUS — dsh-workflow-shortcuts
 
-- 更新时间：2026-12-28
+- 更新时间：2026-12-31
 - 版本：`0.6.1`（含 0.6.0 全部内容 + 交接自动化修复；DSH 0.3 兼容）
 - 一句话：DSH Web 工作流快捷命令 `/D` 讨论并落成计划文档，`/G` 按计划文档或输入文字新建会话处理，`/C` 在当前会话查问题并直接处理，`/V` 核验改动（空白会话就地只读核验，非空会话派子会话核验），`/VP` 审计划文档，`/end` 归档当前会话，`/P` 保存与一键发送常用 prompt。
 - 公开仓库：<https://github.com/person-clouds/dsh-workflow-shortcuts>
 - 发布入口：[PUBLISHING.md](PUBLISHING.md)、[market 条目](market/person-clouds__dsh-workflow-shortcuts.yml)
 - 兼容：DSH `0.2.2-rc.5` 与 `0.3.0-rc.2`。
+
+## 2026-12-31：统一安装器新增 Codex skills（桌面端）
+
+- 背景：macOS 用户安装的是 ChatGPT 桌面端（内嵌 Codex），不是 Codex CLI 终端。桌面端与 CLI 共用 `~/.codex/config.toml`，但 presets 的 `[tui.presets.1]`–`[tui.presets.5]` 是终端 TUI 专属配置（`/presets` 仅 CLI 0.164.0+），桌面端 composer 永远看不到；桌面端的自定义命令机制是 skills（旧 custom prompts 已废弃）。
+- 新增 `scripts/install-codex-skills.py`，由 `install-shortcuts.sh` 统一调用：把五项模板渲染成 `${CODEX_HOME:-~/.codex}/skills/<name>/SKILL.md`（frontmatter 含 `name` 与模板 `description`，占位符渲染规则同 presets），桌面端 composer 输入 `$dd`、`$gg`、`$cc`、`$vv`、`$vvp` 调用或从侧边栏 Skills 进入。
+- 目标路径选 `~/.codex/skills` 而非文档路径 `~/.agents/skills`：后者是文档路径，但桌面端对该路径的索引 bug 仍 open（openai/codex#28505，2026-06 报告，2026-09 仍有复现），维护者 maciej 的变通方案即迁到 `~/.codex/skills`，与官方 skill 安装器默认目录（`$CODEX_HOME/skills`）一致；该路径 CLI 0.180.0 亦实测加载。
+- 幂等与保护：SKILL.md 相同内容不重写不备份；内容不同覆盖前备份 `SKILL.md.bak-时间戳`；技能目录已存在且无 SKILL.md（未知技能占用）时跳过不覆盖；`--dry-run` 只打印。
+- 验证：新增安装器用例 6/6（落盘与 frontmatter、幂等、dry-run、未知技能目录跳过）、完整 `npm test` 112/112 通过；Shell/Python 语法检查通过。桌面端实际可见性需在 macOS 实测：$ 调用或侧边栏 Skills 出现 `dd`–`vvp`（本机 Linux 无法验证 GUI，留待用户确认）。
 
 ## 2026-12-28：修复交接自动化（层2）并随 0.6.1 发布
 

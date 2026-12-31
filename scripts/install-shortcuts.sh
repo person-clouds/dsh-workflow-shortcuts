@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# install-shortcuts.sh — 把短命令模板落盘到 Trae、Claude Code 与 Codex
+# install-shortcuts.sh — 把短命令模板落盘到 Trae、Claude Code、Codex presets 与 Codex skills
 # 用法: ./scripts/install-shortcuts.sh [--dry-run]
 set -euo pipefail
 
@@ -63,6 +63,20 @@ install_codex() {
     "${args[@]}"
 }
 
+install_codex_skills() {
+  local skills_dir="$CODEX_HOME_DIR/skills"
+  if ! command -v python3 >/dev/null 2>&1; then
+    echo "[codexSkills] 未找到 python3，跳过"
+    return 0
+  fi
+  local -a args=()
+  $DRY_RUN && args+=(--dry-run)
+  python3 "$SCRIPT_DIR/install-codex-skills.py" \
+    --template-dir "$TEMPLATE_DIR" \
+    --skills-dir "$skills_dir" \
+    "${args[@]}"
+}
+
 echo "=== install-shortcuts.sh ==="
 echo "模板源: $TEMPLATE_DIR"
 $DRY_RUN && echo "(dry-run 模式，不实际写入)"
@@ -72,6 +86,7 @@ for platform in "${!TARGETS[@]}"; do
   install_to "$platform" "${TARGETS[$platform]}"
 done
 install_codex
+install_codex_skills
 
 echo ""
 echo "完成。"
