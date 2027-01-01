@@ -10,8 +10,6 @@ description: "复盘对标：核验其他AI的产出并与自身结果对比，�
 4. 落盘沉淀：先读现有条目，避免重复与冲突，最小变更，不做顺手重构：
    - 行为规则：本机 `~/.trae-cn/user_rules/`；跨仓规则改 `personalCloud/workspace/AGENTS.md` 与 `doc/specs/`，项目事实写项目仓。
    - 技能：入库技能放 `/home/zh/www/agent-skills/skills/`，仅本机用的放 `~/.trae-cn/skills/`。
-   - 经验教训：写 `project-experience`，动手前用 `dsh-exp context` 取路标，引用后 `dsh-exp context --select <id>`。
-   - 动手前先跑 `dsh-exp context "<场景关键词>"` 命中已有经验，避免重复造轮子。
 5. 收尾报告：样本来源、对比结论、新增或修改的规则/技能路径、验证方式、回滚方式。按仓独立提交推送，只提交本任务文件。
 
 不编造证据；无法确认的写「无法确认」。若样本不足或结论只是常识复述，直接说明这次不值得沉淀，不要为写而写。

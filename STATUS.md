@@ -10,7 +10,8 @@
 ## 2027-01-01：新增 `/up` 复盘对标模板
 
 - 背景：Trae 的斜杠命令是纯文件 `~/.trae-cn/commands/*.md`（`product.json` 的 `dataFolderName=.trae-cn`，frontmatter 只解析 `name`/`description`，参数走 `$ARGUMENTS`），用户建的 `/up` 在该目录缺失，回收站、备份与应用日志也无痕迹，需重建内容并纳入模板源。
-- 新增 `scripts/templates/up.md`：复盘对标提示词——采集其他 AI/并行会话的可核验样本、与自身结果逐项对齐、区分可复用方法与偶然因素、把结论落盘到规则（`~/.trae-cn/user_rules/`、`personalCloud/workspace/AGENTS.md` 与 `doc/specs/`）、技能（`agent-skills/skills/`、`~/.trae-cn/skills/`）与 `project-experience`，末尾 `$ARGUMENTS` 接对比对象；样本不足或结论只是常识复述时明确拒绝沉淀。
+- 新增 `scripts/templates/up.md`：复盘对标提示词——采集其他 AI/并行会话的可核验样本、与自身结果逐项对齐、区分可复用方法与偶然因素、把结论落盘到规则（`~/.trae-cn/user_rules/`、`personalCloud/workspace/AGENTS.md` 与 `doc/specs/`）与技能（`agent-skills/skills/`、`~/.trae-cn/skills/`），末尾 `$ARGUMENTS` 接对比对象；样本不足或结论只是常识复述时明确拒绝沉淀。
+- 口径变更（用户定调）：`/up` 去掉「经验教训写 `project-experience`」与「动手前先跑 `dsh-exp context`」两个落盘位，只保留行为规则与技能两处；模板已同步并重装，Trae 与 Claude Code 副本与模板逐字节一致（用户副本末行的多余字符 `s` 一并去掉）。`dsh-exp context` 仍按工作区 `AGENTS.md` §0 在动手前取路标，只是复盘收尾不再产出经验条目。
 - 登记：`install-shortcuts.sh` 的 Trae/Claude Code 分支按 `templates/*.md` 自动遍历，新增模板无需改脚本；Codex 两处是显式清单，`install-codex-presets.py` 增加槽位 `6`（`/presets` 变 1–6），`install-codex-skills.py` 的 `COMMANDS` 追加 `up`（`$up`）。
 - 兼容与边界：`up` 不是 DSH 插件命令，`client.js`、`index.js` 与 `/D`…`/P` 行为未改；Codex 仍是只增不改，槽位被占用、托管块重复或 TOML 异常时整组跳过且不覆盖用户配置。
 - 验证：`npm test` 112/112 通过（安装器用例改为六模板、六槽位）；`bash -n` 与 `python3 -m py_compile` 通过；`--dry-run` 与真实落盘各跑一次，Trae 现有 `up.md` 与模板逐字节一致，Claude Code 新增 `up.md`，Codex presets 得 `1`–`6`（`6 · up`）且 skills 落 `up/SKILL.md`，写入前已备份 `config.toml.bak-20270101105929`。
