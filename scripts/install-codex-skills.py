@@ -14,7 +14,7 @@ from pathlib import Path
 import re
 import shutil
 
-COMMANDS = ("dd", "gg", "cc", "vv", "vvp")
+COMMANDS = ("dd", "gg", "cc", "vv", "vvp", "up")
 PLACEHOLDERS = {
     "{cwd}": "当前工作区",
     "{planPath}": "由用户在下一轮提供；未提供时先询问",

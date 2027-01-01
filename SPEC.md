@@ -64,9 +64,9 @@ status: current
 
 ## 短命令模板与安装脚本
 
-- `scripts/templates/{dd,gg,cc,vv,vvp}.md`：五个短命令提示词唯一权威源（含交接行），frontmatter 带 description；
-- `scripts/install-shortcuts.sh`：统一安装脚本——检测 Trae、Claude Code 与 Codex 配置入口，把模板落到 `~/.trae-cn/commands/`、`~/.claude/commands/`，并调用 Codex presets 合并器更新 `${CODEX_HOME:-~/.codex}/config.toml`；幂等、覆盖前备份 `.bak-时间戳`、相同内容不重写；`--dry-run` 只打印；
-- `scripts/install-codex-presets.py`：按 Codex CLI `0.179.0` 的 `[tui.presets]` 配置契约写入数字槽位 `1`–`5`（依次 `dd`、`gg`、`cc`、`vv`、`vvp`），用户在 `/presets` 中按数字调用；不生成同名 `/gg` 等斜杠命令，不使用已移除的 `~/.codex/prompts` 机制。Codex preset 为固定文本、无参数替换，渲染时去掉 frontmatter，并把 `{cwd}`、`{planPath}`、`{instruction}`、`{snapshot}`、`{scope}`、`{focus}`、`$ARGUMENTS` 改为当前工作区或下一轮补充信息的提示；只更新标记块，保留其他 TOML 内容与注释，任一默认槽位已有用户 preset、托管块重复或解析失败时不写文件；
+- `scripts/templates/{dd,gg,cc,vv,vvp,up}.md`：六个短命令提示词唯一权威源（含交接行），frontmatter 带 description；`up` 为复盘对标命令（核验其他 AI 的产出并与自身结果对比，提炼可复用的规则与技能），不是 DSH 插件命令，仅随模板落盘；
+- `scripts/install-shortcuts.sh`：统一安装脚本——检测 Trae、Claude Code 与 Codex 配置入口，把模板落到 `~/.trae-cn/commands/`、`~/.claude/commands/`，并调用 Codex presets 合并器更新 `${CODEX_HOME:-~/.codex}/config.toml`；模板目录按 `*.md` 自动遍历，新增模板无需改脚本的 Trae/Claude Code 分支；幂等、覆盖前备份 `.bak-时间戳`、相同内容不重写；`--dry-run` 只打印；
+- `scripts/install-codex-presets.py`：按 Codex CLI `0.179.0` 的 `[tui.presets]` 配置契约写入数字槽位 `1`–`6`（依次 `dd`、`gg`、`cc`、`vv`、`vvp`、`up`），用户在 `/presets` 中按数字调用；不生成同名 `/gg` 等斜杠命令，不使用已移除的 `~/.codex/prompts` 机制。Codex preset 为固定文本、无参数替换，渲染时去掉 frontmatter，并把 `{cwd}`、`{planPath}`、`{instruction}`、`{snapshot}`、`{scope}`、`{focus}`、`$ARGUMENTS` 改为当前工作区或下一轮补充信息的提示；只更新标记块，保留其他 TOML 内容与注释，任一默认槽位已有用户 preset、托管块重复或解析失败时不写文件；
 - `scripts/install-claude-hooks.sh`：claudeCode hook 落盘——检测 `~/.claude/settings.json` 存在则写 hooks 块（只读核验拦截：PreToolUse 拦写工具与变更命令）；幂等、块外不动、先备份。
 
 ## 运行方式

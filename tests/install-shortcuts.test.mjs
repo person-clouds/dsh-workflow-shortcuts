@@ -68,15 +68,15 @@ label = "mine"
   const content = readFileSync(configPath, 'utf8')
   assert.match(content, /# user comment/)
   const values = presets(configPath)
-  assert.deepEqual(Object.keys(values).sort(), ['1', '2', '3', '4', '5', '9'])
+  assert.deepEqual(Object.keys(values).sort(), ['1', '2', '3', '4', '5', '6', '9'])
   assert.equal(values['9'].input, 'keep me')
   assert.deepEqual(
-    Object.fromEntries(['1', '2', '3', '4', '5'].map((slot) => [slot, values[slot].label])),
-    { 1: 'dd', 2: 'gg', 3: 'cc', 4: 'vv', 5: 'vvp' }
+    Object.fromEntries(['1', '2', '3', '4', '5', '6'].map((slot) => [slot, values[slot].label])),
+    { 1: 'dd', 2: 'gg', 3: 'cc', 4: 'vv', 5: 'vvp', 6: 'up' }
   )
   assert.match(values['2'].input, /当前工作区/)
   assert.match(values['2'].input, /下一轮提供/)
-  for (const slot of ['1', '2', '3', '4', '5']) {
+  for (const slot of ['1', '2', '3', '4', '5', '6']) {
     assert.doesNotMatch(values[slot].input, /\{cwd\}|\{planPath\}|\{instruction\}|\{snapshot\}|\{scope\}|\{focus\}|\$ARGUMENTS/)
     assert.doesNotMatch(values[slot].input, /^description:/m)
   }
@@ -138,7 +138,7 @@ test('安装器落盘 Codex skills，桌面端 $ 调用', (t) => {
   const result = install(home, codexHome)
   assert.equal(result.status, 0, result.stderr)
 
-  for (const name of ['dd', 'gg', 'cc', 'vv', 'vvp']) {
+  for (const name of ['dd', 'gg', 'cc', 'vv', 'vvp', 'up']) {
     const skillPath = join(codexHome, 'skills', name, 'SKILL.md')
     assert.equal(existsSync(skillPath), true, skillPath)
     const content = readFileSync(skillPath, 'utf8')

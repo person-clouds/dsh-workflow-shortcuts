@@ -9,7 +9,14 @@ import re
 import shutil
 import tomllib
 
-COMMANDS = (("1", "dd"), ("2", "gg"), ("3", "cc"), ("4", "vv"), ("5", "vvp"))
+COMMANDS = (
+    ("1", "dd"),
+    ("2", "gg"),
+    ("3", "cc"),
+    ("4", "vv"),
+    ("5", "vvp"),
+    ("6", "up"),
+)
 BEGIN = "# >>> dsh-workflow-shortcuts >>>"
 END = "# <<< dsh-workflow-shortcuts <<<"
 MANAGED_BLOCK = re.compile(
@@ -113,7 +120,7 @@ def main():
     shutil.copy2(args.config, backup)
     args.config.write_text(updated, encoding="utf-8")
     print(f"[codex] 已备份到 {backup}")
-    print(f"[codex] presets 已落盘到 {args.config}；用 /presets 的 1–5 槽位调用")
+    print(f"[codex] presets 已落盘到 {args.config}；用 /presets 的 1–6 槽位调用")
 
 
 if __name__ == "__main__":

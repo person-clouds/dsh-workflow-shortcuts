@@ -1,11 +1,19 @@
 # STATUS — dsh-workflow-shortcuts
 
-- 更新时间：2026-12-31
+- 更新时间：2027-01-01
 - 版本：`0.6.1`（含 0.6.0 全部内容 + 交接自动化修复；DSH 0.3 兼容）
 - 一句话：DSH Web 工作流快捷命令 `/D` 讨论并落成计划文档，`/G` 按计划文档或输入文字新建会话处理，`/C` 在当前会话查问题并直接处理，`/V` 核验改动（空白会话就地只读核验，非空会话派子会话核验），`/VP` 审计划文档，`/end` 归档当前会话，`/P` 保存与一键发送常用 prompt。
 - 公开仓库：<https://github.com/person-clouds/dsh-workflow-shortcuts>
 - 发布入口：[PUBLISHING.md](PUBLISHING.md)、[market 条目](market/person-clouds__dsh-workflow-shortcuts.yml)
 - 兼容：DSH `0.2.2-rc.5` 与 `0.3.0-rc.2`。
+
+## 2027-01-01：新增 `/up` 复盘对标模板
+
+- 背景：Trae 的斜杠命令是纯文件 `~/.trae-cn/commands/*.md`（`product.json` 的 `dataFolderName=.trae-cn`，frontmatter 只解析 `name`/`description`，参数走 `$ARGUMENTS`），用户建的 `/up` 在该目录缺失，回收站、备份与应用日志也无痕迹，需重建内容并纳入模板源。
+- 新增 `scripts/templates/up.md`：复盘对标提示词——采集其他 AI/并行会话的可核验样本、与自身结果逐项对齐、区分可复用方法与偶然因素、把结论落盘到规则（`~/.trae-cn/user_rules/`、`personalCloud/workspace/AGENTS.md` 与 `doc/specs/`）、技能（`agent-skills/skills/`、`~/.trae-cn/skills/`）与 `project-experience`，末尾 `$ARGUMENTS` 接对比对象；样本不足或结论只是常识复述时明确拒绝沉淀。
+- 登记：`install-shortcuts.sh` 的 Trae/Claude Code 分支按 `templates/*.md` 自动遍历，新增模板无需改脚本；Codex 两处是显式清单，`install-codex-presets.py` 增加槽位 `6`（`/presets` 变 1–6），`install-codex-skills.py` 的 `COMMANDS` 追加 `up`（`$up`）。
+- 兼容与边界：`up` 不是 DSH 插件命令，`client.js`、`index.js` 与 `/D`…`/P` 行为未改；Codex 仍是只增不改，槽位被占用、托管块重复或 TOML 异常时整组跳过且不覆盖用户配置。
+- 验证：`npm test` 112/112 通过（安装器用例改为六模板、六槽位）；`bash -n` 与 `python3 -m py_compile` 通过；`--dry-run` 与真实落盘各跑一次，Trae 现有 `up.md` 与模板逐字节一致，Claude Code 新增 `up.md`，Codex presets 得 `1`–`6`（`6 · up`）且 skills 落 `up/SKILL.md`，写入前已备份 `config.toml.bak-20270101105929`。
 
 ## 2026-12-31：统一安装器新增 Codex skills（桌面端）
 
