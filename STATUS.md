@@ -7,6 +7,10 @@
 - 发布入口：[PUBLISHING.md](PUBLISHING.md)、[market 条目](market/person-clouds__dsh-workflow-shortcuts.yml)
 - 兼容：DSH `0.2.2-rc.5` 与 `0.3.0-rc.2`。
 
+## 2027-01-01：DSH Web 学习与实践提示
+
+- 新增 [/L、/Q、/W、/B、/S](README.md)，当前会话发送，不新增存储与 Host 接口。npm test 113/113。未发布，未做真实宿主验收。
+
 ## 2027-01-01：新增 `/up` 复盘对标模板
 
 - 背景：Trae 的斜杠命令是纯文件 `~/.trae-cn/commands/*.md`（`product.json` 的 `dataFolderName=.trae-cn`，frontmatter 只解析 `name`/`description`，参数走 `$ARGUMENTS`），用户建的 `/up` 在该目录缺失，回收站、备份与应用日志也无痕迹，需重建内容并纳入模板源。

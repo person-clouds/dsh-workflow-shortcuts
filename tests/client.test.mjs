@@ -215,7 +215,7 @@ test('/D：claim 后发送讨论提示词，未配置规范时不输出具体路
   const { source, calls } = createHarness()
   assert.equal(source.order, -1000)
   const rows = await source.candidates({ sessionId: 's1' }, { query: '', signal: { aborted: false } })
-  assert.equal(JSON.stringify(rows.map((row) => row.name)), JSON.stringify(['D', 'G', 'C', 'V', 'VP']))
+  assert.equal(JSON.stringify(rows.map((row) => row.name)), JSON.stringify(['D', 'G', 'C', 'V', 'VP', 'L', 'Q', 'W', 'B', 'S']))
   assert.equal(typeof rows[0].icon, 'function')
   assert.equal(typeof rows[1].icon, 'function')
   assert.equal(typeof rows[2].icon, 'function')
@@ -680,7 +680,7 @@ test('/end：TODO D:、TODO C：前缀同样可清后归档', async () => {
 
 test('/V：空白会话就地改名为 V：，不新建也不打开会话', async () => {
   const { source, calls } = createHarness()
-  assert.equal(JSON.stringify(source.lexicon({ sessionId: 's1' })), JSON.stringify(['D', 'G', 'C', 'V', 'VP']))
+  assert.equal(JSON.stringify(source.lexicon({ sessionId: 's1' })), JSON.stringify(['D', 'G', 'C', 'V', 'VP', 'L', 'Q', 'W', 'B', 'S']))
   const outcome = source.matchEnter({ sessionId: 's1' }, '/V 核验 guard 改动', undefined, { attachments: 0 })
   assert.equal(outcome.claim.token, '/V ')
   assert.equal(outcome.claim.hint, '[改动说明 | 快照 sha]')
@@ -1330,4 +1330,24 @@ test('/P：子代理会话不提供候选', async () => {
   const { pSource } = createHarness({ subagent: true })
   const rows = await pSource.candidates({ sessionId: 's1' }, { query: '', signal: { aborted: false } })
   assert.equal(rows.length, 0)
+})
+
+test('学习与实践提示在当前会话发送，保留附件、标题与参数', async () => {
+  for (const [key, expected] of Object.entries({ L: '原理', Q: '一次只问一道题', W: '待决策', B: '付费', S: '听众' })) {
+    const { source, calls } = createHarness()
+    const session = { sessionId: 's1' }
+    const token = '/' + key
+    assert.equal(source.matchEnter(session, token + 'x'), undefined)
+    const claim = source.matchSpace(session, token).claim
+    const args = '输入示例\n保留第二行'
+    const file = { type: 'file', name: 'test.md' }
+    assert.equal((await claim.submit(args, {}, [file])).kind, 'success')
+    assert.equal(calls.prompts[0].id, 's1')
+    assert.equal(calls.prompts[0].content[0].name, file.name)
+    const text = calls.prompts[0].content[1].text
+    assert.ok(text.includes(expected) && text.includes(args))
+    await source.matchEnter(session, token).claim.submit('', {}, [])
+    assert.match(calls.prompts[1].content[0].text, /当前会话/)
+    assert.equal(calls.renames.length + calls.creates.length + calls.opened.length, 0)
+  }
 })

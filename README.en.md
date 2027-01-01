@@ -9,6 +9,16 @@ status: current
 
 Workflow slash commands for DSH Web: `/D` discusses and writes a plan, `/G` starts a fresh session from a plan or free-form task, `/C` diagnoses and fixes issues in the current session, `/V` verifies changes (in place for a blank session, via a read-only subagent for a non-blank one), `/VP` reviews a plan document, and `/end` archives the current session after clearing its TODO prefix; `/P` saves and sends reusable prompts (browser localStorage). Verification sessions stay read-only, but plan documents (`.md` under `plans/` or named `PLAN-*.md`) may be revised in place; the read-only and budget hard guard for `/V` and `/VP` requires `@fenghoer/dsh-context-guard` >= `0.5.0`; installing shortcuts alone gives prompt constraints only, not a real hard block, and a subagent dispatched from a non-blank session has no `V：` title either. Both verification skills are manual-only: they run only for `/V`, `/VP`, or an explicit verification request, never automatically; pre-commit self-checks stay with the implementing session.
 
+## Learning and practice
+
+Use uppercase commands in DSH Web. Each queues a prompt with the original attachments in the current session and preserves its title. Omit arguments to use the current topic. These are prompt instructions only, with no permission enforcement, cross-session memory or scheduled review.
+
+- `/L Explain retries in five minutes` teaches one concept and ends with a question.
+- `/Q Quiz me on retries` asks one question at a time and gives feedback after each answer.
+- `/W Weekly update for my team` summarizes outcomes, blockers and decisions.
+- `/B Test demand for this product` outlines a small experiment with a stopping rule.
+- `/S Introduce this demo in 30 seconds` prepares an opening, a demonstration and a question.
+
 ## What matters most
 
 - `/D [task]`: the current session only discusses, changes no files, renames itself to `D: <summary>`, and writes `PLAN-*.md` once the plan settles; the prompt routes bugfixes and production incidents to `/C`; the prompt also ends with a handoff-protocol line (read `<repo>/handoff/<task-id>/` from this stage, update `state.json` and append a receipt on completion); images and files in the input box are submitted along with the discussion prompt.
