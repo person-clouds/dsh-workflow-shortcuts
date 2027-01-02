@@ -1,6 +1,6 @@
 # 发布到 DSH 插件市场
 
-> 状态：**`0.6.0` 待发布（DSH 0.3 兼容；`npm publish --registry=https://registry.npmjs.org --access public`）。`0.5.2` 已发布 npm 与 GitHub Release `v0.5.2`（含无版本号 tarball）。**
+> 状态： `0.7.0`，DSH 0.4.0-rc.2 适配版本。
 > 包名：`dsh-workflow-shortcuts`（npm 已发布至 `0.5.2`）
 > 公开仓库：<https://github.com/person-clouds/dsh-workflow-shortcuts>
 > 市场条目：`market/person-clouds__dsh-workflow-shortcuts.yml`

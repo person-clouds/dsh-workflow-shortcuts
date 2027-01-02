@@ -251,14 +251,14 @@ test('/D：只配置 planDoc 时只出现计划规范', async () => {
   const { source, calls } = createHarness({
     window: {
       __DSH_WORKFLOW_SHORTCUTS_CONFIG__: {
-        planDoc: '  /home/zh/www/doc/specs/documentation-rules.md  '
+        planDoc: '  /home/example/www/doc/specs/documentation-rules.md  '
       }
     }
   })
   await source.matchSpace({ sessionId: 's1' }, '/D').claim.submit('写计划', {}, [])
   const prompt = calls.prompts[0].content[0].text
   assert.match(prompt, /^2\. 确认后写 PLAN-\*\.md，遵循以下规范：$/m)
-  assert.match(prompt, /^- 计划规范：\/home\/zh\/www\/doc\/specs\/documentation-rules\.md$/m)
+  assert.match(prompt, /^- 计划规范：\/home\/example\/www\/doc\/specs\/documentation-rules\.md$/m)
   assert.doesNotMatch(prompt, /工作流规范：|计划模板：/)
   assert.equal(prompt.match(/^\d+\. /gm)?.length, 4)
 })
@@ -267,15 +267,15 @@ test('/D：三项配置按顺序进入第 2 条，且空值与非字符串被忽
   const { source, calls, window } = createHarness({
     window: {
       __DSH_WORKFLOW_SHORTCUTS_CONFIG__: {
-        workflowDoc: ' /home/zh/www/_meta/doc/task-workflow.md ',
-        planDoc: ' /home/zh/www/doc/specs/documentation-rules.md ',
-        planTemplate: ' /home/zh/www/_meta/doc/plan-template.md '
+        workflowDoc: ' /home/example/www/_meta/doc/task-workflow.md ',
+        planDoc: ' /home/example/www/doc/specs/documentation-rules.md ',
+        planTemplate: ' /home/example/www/_meta/doc/plan-template.md '
       }
     }
   })
   await source.matchSpace({ sessionId: 's1' }, '/D').claim.submit('写计划', {}, [])
   const prompt = calls.prompts[0].content[0].text
-  assert.match(prompt, /- 工作流规范：\/home\/zh\/www\/_meta\/doc\/task-workflow\.md\n- 计划规范：\/home\/zh\/www\/doc\/specs\/documentation-rules\.md\n- 计划模板：\/home\/zh\/www\/_meta\/doc\/plan-template\.md/)
+  assert.match(prompt, /- 工作流规范：\/home\/example\/www\/_meta\/doc\/task-workflow\.md\n- 计划规范：\/home\/example\/www\/doc\/specs\/documentation-rules\.md\n- 计划模板：\/home\/example\/www\/_meta\/doc\/plan-template\.md/)
   assert.equal(prompt.match(/^\d+\. /gm)?.length, 4)
 
   window.__DSH_WORKFLOW_SHORTCUTS_CONFIG__ = {

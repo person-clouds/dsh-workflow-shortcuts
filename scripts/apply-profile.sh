@@ -7,7 +7,7 @@ set -euo pipefail
 
 PROFILE="${1:-web}"
 PLUGIN_DIR="${PLUGIN_DIR:-$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)}"
-HOME_DIR="${HOME:-/home/zh}"
+HOME_DIR="${HOME:?HOME is required}"
 DSH_HOME="${DSH_HOME:-$HOME_DIR/.dsh}"
 PROFILE_DIR="$DSH_HOME/profiles/$PROFILE"
 PATCH_FILE="$PROFILE_DIR/cordis.patch.yml"
