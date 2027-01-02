@@ -119,7 +119,8 @@ function createHarness(options = {}) {
     }
   }
   const workspaces = {
-    list: { getSnapshot: () => ({ items: [{ workspaceId: 'w1', path: '/repo' }] }) },
+    environments: options.environments ? {getSnapshot:()=>options.environments} : undefined,
+    list: { getSnapshot: () => ({ items: options.items ?? [{ workspaceId: 'w1', path: '/repo' }] }) },
     async create() {
       throw new Error('不应创建已存在的工作区')
     },
@@ -215,7 +216,7 @@ test('/D：claim 后发送讨论提示词，未配置规范时不输出具体路
   const { source, calls } = createHarness()
   assert.equal(source.order, -1000)
   const rows = await source.candidates({ sessionId: 's1' }, { query: '', signal: { aborted: false } })
-  assert.equal(JSON.stringify(rows.map((row) => row.name)), JSON.stringify(['D', 'G', 'C', 'V', 'VP']))
+  assert.equal(JSON.stringify(rows.map((row) => row.name)), JSON.stringify(['D', 'G', 'C', 'V', 'VP', 'L', 'Q', 'W', 'B', 'S']))
   assert.equal(typeof rows[0].icon, 'function')
   assert.equal(typeof rows[1].icon, 'function')
   assert.equal(typeof rows[2].icon, 'function')
@@ -251,14 +252,14 @@ test('/D：只配置 planDoc 时只出现计划规范', async () => {
   const { source, calls } = createHarness({
     window: {
       __DSH_WORKFLOW_SHORTCUTS_CONFIG__: {
-        planDoc: '  /home/zh/www/doc/specs/documentation-rules.md  '
+        planDoc: '  /home/example/www/doc/specs/documentation-rules.md  '
       }
     }
   })
   await source.matchSpace({ sessionId: 's1' }, '/D').claim.submit('写计划', {}, [])
   const prompt = calls.prompts[0].content[0].text
   assert.match(prompt, /^2\. 确认后写 PLAN-\*\.md，遵循以下规范：$/m)
-  assert.match(prompt, /^- 计划规范：\/home\/zh\/www\/doc\/specs\/documentation-rules\.md$/m)
+  assert.match(prompt, /^- 计划规范：\/home\/example\/www\/doc\/specs\/documentation-rules\.md$/m)
   assert.doesNotMatch(prompt, /工作流规范：|计划模板：/)
   assert.equal(prompt.match(/^\d+\. /gm)?.length, 4)
 })
@@ -267,15 +268,15 @@ test('/D：三项配置按顺序进入第 2 条，且空值与非字符串被忽
   const { source, calls, window } = createHarness({
     window: {
       __DSH_WORKFLOW_SHORTCUTS_CONFIG__: {
-        workflowDoc: ' /home/zh/www/_meta/doc/task-workflow.md ',
-        planDoc: ' /home/zh/www/doc/specs/documentation-rules.md ',
-        planTemplate: ' /home/zh/www/_meta/doc/plan-template.md '
+        workflowDoc: ' /home/example/www/_meta/doc/task-workflow.md ',
+        planDoc: ' /home/example/www/doc/specs/documentation-rules.md ',
+        planTemplate: ' /home/example/www/_meta/doc/plan-template.md '
       }
     }
   })
   await source.matchSpace({ sessionId: 's1' }, '/D').claim.submit('写计划', {}, [])
   const prompt = calls.prompts[0].content[0].text
-  assert.match(prompt, /- 工作流规范：\/home\/zh\/www\/_meta\/doc\/task-workflow\.md\n- 计划规范：\/home\/zh\/www\/doc\/specs\/documentation-rules\.md\n- 计划模板：\/home\/zh\/www\/_meta\/doc\/plan-template\.md/)
+  assert.match(prompt, /- 工作流规范：\/home\/example\/www\/_meta\/doc\/task-workflow\.md\n- 计划规范：\/home\/example\/www\/doc\/specs\/documentation-rules\.md\n- 计划模板：\/home\/example\/www\/_meta\/doc\/plan-template\.md/)
   assert.equal(prompt.match(/^\d+\. /gm)?.length, 4)
 
   window.__DSH_WORKFLOW_SHORTCUTS_CONFIG__ = {
@@ -680,7 +681,7 @@ test('/end：TODO D:、TODO C：前缀同样可清后归档', async () => {
 
 test('/V：空白会话就地改名为 V：，不新建也不打开会话', async () => {
   const { source, calls } = createHarness()
-  assert.equal(JSON.stringify(source.lexicon({ sessionId: 's1' })), JSON.stringify(['D', 'G', 'C', 'V', 'VP']))
+  assert.equal(JSON.stringify(source.lexicon({ sessionId: 's1' })), JSON.stringify(['D', 'G', 'C', 'V', 'VP', 'L', 'Q', 'W', 'B', 'S']))
   const outcome = source.matchEnter({ sessionId: 's1' }, '/V 核验 guard 改动', undefined, { attachments: 0 })
   assert.equal(outcome.claim.token, '/V ')
   assert.equal(outcome.claim.hint, '[改动说明 | 快照 sha]')
@@ -1330,4 +1331,43 @@ test('/P：子代理会话不提供候选', async () => {
   const { pSource } = createHarness({ subagent: true })
   const rows = await pSource.candidates({ sessionId: 's1' }, { query: '', signal: { aborted: false } })
   assert.equal(rows.length, 0)
+})
+
+test('学习与实践提示在当前会话发送，保留附件、标题与参数', async () => {
+  for (const [key, expected] of Object.entries({ L: '原理', Q: '一次只问一道题', W: '待决策', B: '付费', S: '听众' })) {
+    const { source, calls } = createHarness()
+    const session = { sessionId: 's1' }
+    const token = '/' + key
+    assert.equal(source.matchEnter(session, token + 'x'), undefined)
+    const claim = source.matchSpace(session, token).claim
+    const args = '输入示例\n保留第二行'
+    const file = { type: 'file', name: 'test.md' }
+    assert.equal((await claim.submit(args, {}, [file])).kind, 'success')
+    assert.equal(calls.prompts[0].id, 's1')
+    assert.equal(calls.prompts[0].content[0].name, file.name)
+    const text = calls.prompts[0].content[1].text
+    assert.ok(text.includes(expected) && text.includes(args))
+    await source.matchEnter(session, token).claim.submit('', {}, [])
+    assert.match(calls.prompts[1].content[0].text, /当前会话/)
+    assert.equal(calls.renames.length + calls.creates.length + calls.opened.length, 0)
+  }
+})
+
+test('/G：0.4 同目录多工作区按会话归属派单，目录不匹配时拒绝', async () => {
+  for (const path of ['/repo', '/other']) {
+    const { source, calls } = createHarness({
+      items: [
+        { workspaceId:'wrong', path:'/repo', sessionIds:[], defaultEnvironmentId:'e1' },
+        { workspaceId:'right', sessionIds:['s1'], defaultEnvironmentId:'e2' },
+      ],
+      environments: [{environmentId:'e2', resources:[{kind:'dir',path}]}],
+    })
+    const result=await source.matchSpace({sessionId:'s1'}, '/G').claim.submit('检查工作区',{},[])
+    if (path === '/repo') {
+      assert.equal(result.kind,'success')
+      assert.equal(calls.creates[0].workspaceId,'right')
+    } else {
+      assert.equal(calls.creates.length,0)
+    }
+  }
 })

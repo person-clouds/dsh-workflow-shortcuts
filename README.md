@@ -7,7 +7,21 @@ status: current
 
 # dsh-workflow-shortcuts
 
+0.7.0 · 此版面向 DSH `0.4.0-rc.2`，升级前请保留原配置。
+
 DSH Web 工作流快捷命令：`/D` 讨论并落计划，`/G` 按计划或文字新建会话，`/C` 在当前会话查问题并直接处理，`/V` 核验改动（空白会话就地只读核验，非空会话派只读子会话核验），`/VP` 审计划文档，`/end` 归档当前会话（归档前清掉标题的 TODO 前缀），`/P` 常用 prompt（保存与一键发送）。兼容 DSH `0.2.2-rc.5` 与 `0.3.0-rc.2`（`0.6.0` 起）。核验会话只读，但计划文档（`plans/` 目录下 `.md` 或 `PLAN-*.md`）可就地修订；`/V`、`/VP` 的只读与预算硬拦必须配套安装 `@fenghoer/dsh-context-guard` ≥ `0.5.0`；只装 shortcuts 只有提示词约束、没有真正硬拦；非空会话派出的子会话没有 `V：` 标题，同样只有提示词约束。
+
+## 学习与实践
+
+| 示例 | 用法 |
+|---|---|
+| `/L 5 分钟讲清任务重试` | 讲一个原理，画路径，给反例，最后留一题 |
+| `/Q 继续刚才的内容` | 一次一道口述题，答后纠偏，无需准备题库 |
+| `/W 本周进展，给负责人看` | 提炼成果、阻塞、待决策项和下一步 |
+| `/B 验证一款小游戏能否留住新玩家` | 选一个瓶颈，给出低成本实验和停止条件 |
+| `/S 用 30 秒向非技术听众介绍这个项目` | 练开场、演示与接话 |
+
+仅 DSH Web，大写。沿用当前会话和附件，不改标题。空参优先承接当前主题。只发送提示，行为约束由模型遵循，不提供权限隔离、跨会话记忆或自动复习。
 
 ## 先说最要紧的
 
@@ -32,16 +46,16 @@ dsh plugin --profile web add dsh-workflow-shortcuts
 
 ```text
 /D 把需求先讨论清楚
-/G /home/zh/www/personalCloud/plans/agent/PLAN-foo.md
+/G /home/example/www/personalCloud/plans/agent/PLAN-foo.md
 /C 线上 502，帮我查一下
 /V 核验 guard 改动 快照：abc1234
-/VP /home/zh/www/personalCloud/plans/agent/PLAN-foo.md
+/VP /home/example/www/personalCloud/plans/agent/PLAN-foo.md
 /end
 /P add 代码审查 先跑 npm test 再改代码
 /P 代码审查
 ```
 
-安装脚本、GitHub Release tarball、本地 link 三种方式见 [`PUBLISHING.md`](/home/zh/www/dsh-workflow-shortcuts/PUBLISHING.md)。
+安装脚本、GitHub Release tarball、本地 link 三种方式见 [`PUBLISHING.md`](PUBLISHING.md)。
 
 ## 功能
 
@@ -78,8 +92,8 @@ dsh plugin --profile web add dsh-workflow-shortcuts
 - id: dsh-workflow-shortcuts
   name: dsh-workflow-shortcuts
   config:
-    workflowDoc: /home/zh/www/doc/specs/task-workflow.md
-    planDoc: /home/zh/www/doc/specs/documentation-rules.md
+    workflowDoc: /home/example/www/doc/specs/task-workflow.md
+    planDoc: /home/example/www/doc/specs/documentation-rules.md
     planTemplate: ""
     discussionPromptFile: .dsh/workflow-shortcuts/discussion.md
     executionPromptFile: .dsh/workflow-shortcuts/execution.md
@@ -93,7 +107,7 @@ dsh plugin --profile web add dsh-workflow-shortcuts
 
 ## Orca 迁移（/d /c /v /vp /end）
 
-Orca 聊天的代理是 Claude Code，短命令以 Agent Skills 形式与本插件并存：`orca/skills/` 下有 `d`、`c`、`v`、`vp`、`end` 五个 `SKILL.md`，`orca/install-skills.sh` 负责软链到 `~/.agents/skills`（Orca 共享技能目录）和 `~/.claude/skills`。安装、命令对照与已知差异见 [orca/README.md](/home/zh/www/dsh-workflow-shortcuts/orca/README.md)。
+Orca 聊天的代理是 Claude Code，短命令以 Agent Skills 形式与本插件并存：`orca/skills/` 下有 `d`、`c`、`v`、`vp`、`end` 五个 `SKILL.md`，`orca/install-skills.sh` 负责软链到 `~/.agents/skills`（Orca 共享技能目录）和 `~/.claude/skills`。安装、命令对照与已知差异见 [orca/README.md](orca/README.md)。
 
 边界：Orca 的 `agent.prompt.before` 不拦截人手输入的 prompt，Orca 插件也不能贡献 skills，所以短命令只能走 Agent Skills；`D：`/`C：`/`V：` 会话标题与 `/end` 归档在 Orca 无对应 API，属降级项。
 
@@ -110,8 +124,8 @@ Orca 聊天的代理是 Claude Code，短命令以 Agent Skills 形式与本插�
 
 ## 去哪看
 
-- 状态与验收命令：[STATUS.md](/home/zh/www/dsh-workflow-shortcuts/STATUS.md)
-- 目标、范围与接口：[SPEC.md](/home/zh/www/dsh-workflow-shortcuts/SPEC.md)
-- 发布与市场 PR：[PUBLISHING.md](/home/zh/www/dsh-workflow-shortcuts/PUBLISHING.md)
-- 市场条目：[market/person-clouds__dsh-workflow-shortcuts.yml](/home/zh/www/dsh-workflow-shortcuts/market/person-clouds__dsh-workflow-shortcuts.yml)
+- 状态与验收命令：[STATUS.md](STATUS.md)
+- 目标、范围与接口：[SPEC.md](SPEC.md)
+- 发布与市场 PR：[PUBLISHING.md](PUBLISHING.md)
+- 市场条目：[market/person-clouds__dsh-workflow-shortcuts.yml](market/person-clouds__dsh-workflow-shortcuts.yml)
 - 许可证：[MIT](LICENSE)

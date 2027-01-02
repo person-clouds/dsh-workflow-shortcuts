@@ -7,7 +7,19 @@ status: current
 
 # dsh-workflow-shortcuts
 
+0.7.0 · This release targets DSH `0.4.0-rc.2`. Back up the current profile before upgrading.
+
 Workflow slash commands for DSH Web: `/D` discusses and writes a plan, `/G` starts a fresh session from a plan or free-form task, `/C` diagnoses and fixes issues in the current session, `/V` verifies changes (in place for a blank session, via a read-only subagent for a non-blank one), `/VP` reviews a plan document, and `/end` archives the current session after clearing its TODO prefix; `/P` saves and sends reusable prompts (browser localStorage). Verification sessions stay read-only, but plan documents (`.md` under `plans/` or named `PLAN-*.md`) may be revised in place; the read-only and budget hard guard for `/V` and `/VP` requires `@fenghoer/dsh-context-guard` >= `0.5.0`; installing shortcuts alone gives prompt constraints only, not a real hard block, and a subagent dispatched from a non-blank session has no `V：` title either. Both verification skills are manual-only: they run only for `/V`, `/VP`, or an explicit verification request, never automatically; pre-commit self-checks stay with the implementing session.
+
+## Learning and practice
+
+Use uppercase commands in DSH Web. Each queues a prompt with the original attachments in the current session and preserves its title. Omit arguments to use the current topic. These are prompt instructions only, with no permission enforcement, cross-session memory or scheduled review.
+
+- `/L Explain retries in five minutes` teaches one concept and ends with a question.
+- `/Q Quiz me on retries` asks one question at a time and gives feedback after each answer.
+- `/W Weekly update for my team` summarizes outcomes, blockers and decisions.
+- `/B Test demand for this product` outlines a small experiment with a stopping rule.
+- `/S Introduce this demo in 30 seconds` prepares an opening, a demonstration and a question.
 
 ## What matters most
 
@@ -32,16 +44,16 @@ Restart `dsh web` or refresh the page, then use them in the input box:
 
 ```text
 /D clarify the requirement first
-/G /home/zh/www/personalCloud/plans/agent/PLAN-foo.md
+/G /home/example/www/personalCloud/plans/agent/PLAN-foo.md
 /C investigate the 502 on production
 /V verify guard changes 快照：abc1234
-/VP /home/zh/www/personalCloud/plans/agent/PLAN-foo.md
+/VP /home/example/www/personalCloud/plans/agent/PLAN-foo.md
 /end
 /P add 代码审查 先跑 npm test 再改代码
 /P 代码审查
 ```
 
-The install script, GitHub Release tarball and local link installs are documented in [`PUBLISHING.md`](/home/zh/www/dsh-workflow-shortcuts/PUBLISHING.md).
+The install script, GitHub Release tarball and local link installs are documented in [`PUBLISHING.md`](PUBLISHING.md).
 
 ## Features
 
@@ -76,8 +88,8 @@ The three spec paths and four extra-prompt files are all optional; empty values 
 - id: dsh-workflow-shortcuts
   name: dsh-workflow-shortcuts
   config:
-    workflowDoc: /home/zh/www/doc/specs/task-workflow.md
-    planDoc: /home/zh/www/doc/specs/documentation-rules.md
+    workflowDoc: /home/example/www/doc/specs/task-workflow.md
+    planDoc: /home/example/www/doc/specs/documentation-rules.md
     planTemplate: ""
     discussionPromptFile: .dsh/workflow-shortcuts/discussion.md
     executionPromptFile: .dsh/workflow-shortcuts/execution.md
@@ -91,7 +103,7 @@ The three spec paths and four extra-prompt files are all optional; empty values 
 
 ## Orca migration (/d /c /v /vp /end)
 
-Orca's chat agent is Claude Code, so the short commands ship alongside this plugin as Agent Skills: `orca/skills/` contains five `SKILL.md` files (`d`, `c`, `v`, `vp`, `end`), and `orca/install-skills.sh` links them into `~/.agents/skills` (Orca's shared skills folder) and `~/.claude/skills`. See [orca/README.md](/home/zh/www/dsh-workflow-shortcuts/orca/README.md) for install steps, the command mapping and known differences.
+Orca's chat agent is Claude Code, so the short commands ship alongside this plugin as Agent Skills: `orca/skills/` contains five `SKILL.md` files (`d`, `c`, `v`, `vp`, `end`), and `orca/install-skills.sh` links them into `~/.agents/skills` (Orca's shared skills folder) and `~/.claude/skills`. See [orca/README.md](orca/README.md) for install steps, the command mapping and known differences.
 
 Limits: Orca's `agent.prompt.before` never hooks a prompt a person submits, and Orca plugins cannot contribute skills yet, so chat commands can only be Agent Skills. Session titles (`D：`, `C：`, `V：`) and `/end` archiving have no Orca API and are degraded.
 
@@ -108,8 +120,8 @@ Limits: Orca's `agent.prompt.before` never hooks a prompt a person submits, and 
 
 ## Where to look
 
-- Status and verification commands: [STATUS.md](/home/zh/www/dsh-workflow-shortcuts/STATUS.md)
-- Goals, scope and interfaces: [SPEC.md](/home/zh/www/dsh-workflow-shortcuts/SPEC.md)
-- Publishing and the marketplace PR: [PUBLISHING.md](/home/zh/www/dsh-workflow-shortcuts/PUBLISHING.md)
-- Market entry: [market/person-clouds__dsh-workflow-shortcuts.yml](/home/zh/www/dsh-workflow-shortcuts/market/person-clouds__dsh-workflow-shortcuts.yml)
+- Status and verification commands: [STATUS.md](STATUS.md)
+- Goals, scope and interfaces: [SPEC.md](SPEC.md)
+- Publishing and the marketplace PR: [PUBLISHING.md](PUBLISHING.md)
+- Market entry: [market/person-clouds__dsh-workflow-shortcuts.yml](market/person-clouds__dsh-workflow-shortcuts.yml)
 - License: [MIT](LICENSE)

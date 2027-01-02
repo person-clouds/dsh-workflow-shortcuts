@@ -137,8 +137,8 @@ test('Host：webserver/index-inject 注入清洗后的全局配置', () => {
     }
   }
   apply(ctx, {
-    workflowDoc: ' /home/zh/www/_meta/doc/task-workflow.md ',
-    planDoc: ' /home/zh/www/doc/specs/documentation-rules.md ',
+    workflowDoc: ' /home/example/www/_meta/doc/task-workflow.md ',
+    planDoc: ' /home/example/www/doc/specs/documentation-rules.md ',
     planTemplate: null,
     discussionPromptFile: ' prompts/discussion.md ',
     executionPromptFile: ' /tmp/execution.md ',
@@ -154,8 +154,8 @@ test('Host：webserver/index-inject 注入清洗后的全局配置', () => {
     kind: 'global',
     name: CONFIG_GLOBAL,
     value: {
-      workflowDoc: '/home/zh/www/_meta/doc/task-workflow.md',
-      planDoc: '/home/zh/www/doc/specs/documentation-rules.md',
+      workflowDoc: '/home/example/www/_meta/doc/task-workflow.md',
+      planDoc: '/home/example/www/doc/specs/documentation-rules.md',
       planTemplate: '',
       discussionPromptFile: 'prompts/discussion.md',
       executionPromptFile: '/tmp/execution.md',

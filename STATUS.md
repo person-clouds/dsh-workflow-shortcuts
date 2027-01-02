@@ -1,11 +1,15 @@
 # STATUS — dsh-workflow-shortcuts
 
 - 更新时间：2027-01-01
-- 版本：`0.6.1`（含 0.6.0 全部内容 + 交接自动化修复；DSH 0.3 兼容）
+- 版本： `0.7.0`，DSH 0.4.0-rc.2 适配版本。
 - 一句话：DSH Web 工作流快捷命令 `/D` 讨论并落成计划文档，`/G` 按计划文档或输入文字新建会话处理，`/C` 在当前会话查问题并直接处理，`/V` 核验改动（空白会话就地只读核验，非空会话派子会话核验），`/VP` 审计划文档，`/end` 归档当前会话，`/P` 保存与一键发送常用 prompt。
 - 公开仓库：<https://github.com/person-clouds/dsh-workflow-shortcuts>
 - 发布入口：[PUBLISHING.md](PUBLISHING.md)、[market 条目](market/person-clouds__dsh-workflow-shortcuts.yml)
 - 兼容：DSH `0.2.2-rc.5` 与 `0.3.0-rc.2`。
+
+## 2027-01-01：DSH Web 学习与实践提示
+
+- 新增 [/L、/Q、/W、/B、/S](README.md)，当前会话发送，不新增存储与 Host 接口。npm test 113/113。未发布，未做真实宿主验收。
 
 ## 2027-01-01：新增 `/up` 复盘对标模板
 
