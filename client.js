@@ -1024,7 +1024,7 @@ request = { kind: "plan", planPath, instruction: "" };
 }
 }
 
-const workspace = await ensureWorkspace(cwd);
+const workspace = await ensureWorkspace(cwd, sessionId);
 const title = await executionTitle(sessionId, request);
 const config = workflowConfig();
 const file = resolveOverlayFile(config.executionPromptFile, DEFAULT_EXECUTION_PROMPT_FILE);
@@ -1199,12 +1199,23 @@ text: `当前会话是只读核验会话（${blockedTitle}），不能执行 /C�
 return { kind: "success" };
 }
 
-async function ensureWorkspace(cwd) {
+async function ensureWorkspace(cwd, sessionId) {
 const target = normalizePath(cwd);
-const existing = workspaces.list
-.getSnapshot()
-.items.find((workspace) => normalizePath(workspace.path) === target);
-if (existing !== undefined) return existing;
+const items = workspaces.list.getSnapshot().items;
+// 0.4 允许同一路径属于多个工作区，优先核对会话归属和默认环境。
+if (workspaces.environments?.getSnapshot) {
+const owners = items.filter(row => row.sessionIds?.includes(sessionId));
+if (owners.length !== 1) throw new Error("无法唯一确定当前工作区，/G 已取消。");
+const owner = owners[0];
+const env = workspaces.environments.getSnapshot().find(row => row.environmentId === owner.defaultEnvironmentId);
+const dir = env?.resources?.[0];
+if (dir?.kind !== "dir" || !dir.path || normalizePath(dir.path) !== target)
+throw new Error("当前目录与工作区主目录不符，/G 已取消。");
+return owner;
+}
+const matches = items.filter(row => row.path && normalizePath(row.path) === target);
+if (matches.length > 1) throw new Error("工作区路径重复，/G 已取消。");
+if (matches.length === 1) return matches[0];
 return workspaces.create({ path: cwd });
 }
 

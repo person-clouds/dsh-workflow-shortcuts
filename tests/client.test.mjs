@@ -119,7 +119,8 @@ function createHarness(options = {}) {
     }
   }
   const workspaces = {
-    list: { getSnapshot: () => ({ items: [{ workspaceId: 'w1', path: '/repo' }] }) },
+    environments: options.environments ? {getSnapshot:()=>options.environments} : undefined,
+    list: { getSnapshot: () => ({ items: options.items ?? [{ workspaceId: 'w1', path: '/repo' }] }) },
     async create() {
       throw new Error('不应创建已存在的工作区')
     },
@@ -1349,5 +1350,24 @@ test('学习与实践提示在当前会话发送，保留附件、标题与参�
     await source.matchEnter(session, token).claim.submit('', {}, [])
     assert.match(calls.prompts[1].content[0].text, /当前会话/)
     assert.equal(calls.renames.length + calls.creates.length + calls.opened.length, 0)
+  }
+})
+
+test('/G：0.4 同目录多工作区按会话归属派单，目录不匹配时拒绝', async () => {
+  for (const path of ['/repo', '/other']) {
+    const { source, calls } = createHarness({
+      items: [
+        { workspaceId:'wrong', path:'/repo', sessionIds:[], defaultEnvironmentId:'e1' },
+        { workspaceId:'right', sessionIds:['s1'], defaultEnvironmentId:'e2' },
+      ],
+      environments: [{environmentId:'e2', resources:[{kind:'dir',path}]}],
+    })
+    const result=await source.matchSpace({sessionId:'s1'}, '/G').claim.submit('检查工作区',{},[])
+    if (path === '/repo') {
+      assert.equal(result.kind,'success')
+      assert.equal(calls.creates[0].workspaceId,'right')
+    } else {
+      assert.equal(calls.creates.length,0)
+    }
   }
 })
